@@ -1,0 +1,17 @@
+<?php
+
+namespace Packages\Documents\Jobs;
+
+use App\Jobs\ModuleJob;
+
+class ProcessDocumentsJob extends ModuleJob
+{
+    public function __construct()
+    {
+        $this->onQueue('documents');
+    }
+
+    public function handle(): void
+    {
+    }
+}
