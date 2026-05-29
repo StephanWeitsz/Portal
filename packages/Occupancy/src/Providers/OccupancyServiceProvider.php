@@ -3,7 +3,10 @@
 namespace Packages\Occupancy\Providers;
 
 use App\Support\AbstractModuleServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Packages\Occupancy\Contracts\OccupancyServiceContract;
+use Packages\Occupancy\Models\Occupancy;
+use Packages\Occupancy\Policies\OccupancyPolicy;
 use Packages\Occupancy\Services\OccupancyService;
 
 class OccupancyServiceProvider extends AbstractModuleServiceProvider
@@ -15,5 +18,12 @@ class OccupancyServiceProvider extends AbstractModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(OccupancyServiceContract::class, OccupancyService::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Occupancy::class, OccupancyPolicy::class);
     }
 }

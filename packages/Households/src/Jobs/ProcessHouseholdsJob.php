@@ -11,7 +11,5 @@ class ProcessHouseholdsJob extends ModuleJob
         $this->onQueue('households');
     }
 
-    public function handle(): void
-    {
-    }
+    public function handle(): void {}
 }

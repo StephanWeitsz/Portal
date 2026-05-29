@@ -2,10 +2,12 @@
 
 namespace Packages\Occupancy\Listeners;
 
+use Packages\Occupancy\Events\OccupancyEvent;
+
 class OccupancyListener
 {
-    public function handle(object $event): void
+    public function handle(OccupancyEvent $event): void
     {
-        // Respond to module or cross-module events here.
+        // Occupancy projections and notifications can subscribe here.
     }
 }

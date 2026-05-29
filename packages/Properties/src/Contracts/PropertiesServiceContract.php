@@ -2,7 +2,17 @@
 
 namespace Packages\Properties\Contracts;
 
+use App\Services\ServiceResult;
+use Packages\Properties\DTOs\PropertiesData;
+use Packages\Properties\Models\Property;
+
 interface PropertiesServiceContract
 {
     public function moduleName(): string;
+
+    public function create(PropertiesData $data): ServiceResult;
+
+    public function update(Property $property, PropertiesData $data): ServiceResult;
+
+    public function list(): ServiceResult;
 }

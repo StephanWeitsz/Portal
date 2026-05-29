@@ -1,7 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Packages\Households\Livewire\Pages\HouseholdDirectory;
 
 Route::middleware(['web', 'auth'])->prefix('households')->name('households.')->group(function (): void {
-    // Module web routes belong here.
+    Route::get('/', HouseholdDirectory::class)->name('index');
 });

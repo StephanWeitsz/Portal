@@ -3,7 +3,10 @@
 namespace Packages\Ownerships\Providers;
 
 use App\Support\AbstractModuleServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Packages\Ownerships\Contracts\OwnershipsServiceContract;
+use Packages\Ownerships\Models\Ownership;
+use Packages\Ownerships\Policies\OwnershipsPolicy;
 use Packages\Ownerships\Services\OwnershipsService;
 
 class OwnershipsServiceProvider extends AbstractModuleServiceProvider
@@ -15,5 +18,12 @@ class OwnershipsServiceProvider extends AbstractModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(OwnershipsServiceContract::class, OwnershipsService::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Ownership::class, OwnershipsPolicy::class);
     }
 }

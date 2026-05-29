@@ -11,7 +11,5 @@ class ProcessOccupancyJob extends ModuleJob
         $this->onQueue('occupancy');
     }
 
-    public function handle(): void
-    {
-    }
+    public function handle(): void {}
 }

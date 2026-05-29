@@ -2,10 +2,12 @@
 
 namespace Packages\Ownerships\Listeners;
 
+use Packages\Ownerships\Events\OwnershipsEvent;
+
 class OwnershipsListener
 {
-    public function handle(object $event): void
+    public function handle(OwnershipsEvent $event): void
     {
-        // Respond to module or cross-module events here.
+        // Ownership projections and notifications can subscribe here.
     }
 }

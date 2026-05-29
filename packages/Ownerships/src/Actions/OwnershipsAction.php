@@ -3,11 +3,22 @@
 namespace Packages\Ownerships\Actions;
 
 use App\Actions\BaseAction;
+use App\Services\ServiceResult;
+use Packages\Ownerships\Contracts\OwnershipsServiceContract;
+use Packages\Ownerships\DTOs\OwnershipsData;
 
 class OwnershipsAction extends BaseAction
 {
-    protected function handle(mixed ...$arguments): mixed
+    public function __construct(private readonly OwnershipsServiceContract $ownerships) {}
+
+    protected function handle(mixed ...$arguments): ServiceResult
     {
-        return null;
+        $data = $arguments[0] ?? null;
+
+        if (! $data instanceof OwnershipsData) {
+            $data = OwnershipsData::fromArray((array) $data);
+        }
+
+        return $this->ownerships->create($data);
     }
 }

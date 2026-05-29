@@ -3,7 +3,10 @@
 namespace Packages\Households\Providers;
 
 use App\Support\AbstractModuleServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Packages\Households\Contracts\HouseholdsServiceContract;
+use Packages\Households\Models\Household;
+use Packages\Households\Policies\HouseholdsPolicy;
 use Packages\Households\Services\HouseholdsService;
 
 class HouseholdsServiceProvider extends AbstractModuleServiceProvider
@@ -15,5 +18,12 @@ class HouseholdsServiceProvider extends AbstractModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(HouseholdsServiceContract::class, HouseholdsService::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Household::class, HouseholdsPolicy::class);
     }
 }

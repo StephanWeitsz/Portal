@@ -11,7 +11,5 @@ class ProcessOwnershipsJob extends ModuleJob
         $this->onQueue('ownerships');
     }
 
-    public function handle(): void
-    {
-    }
+    public function handle(): void {}
 }

@@ -11,7 +11,5 @@ class ProcessPropertiesJob extends ModuleJob
         $this->onQueue('properties');
     }
 
-    public function handle(): void
-    {
-    }
+    public function handle(): void {}
 }

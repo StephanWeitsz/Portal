@@ -3,7 +3,14 @@
 namespace Packages\Properties\Providers;
 
 use App\Support\AbstractModuleServiceProvider;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Packages\Occupancy\Events\OccupancyEvent;
+use Packages\Ownerships\Events\OwnershipsEvent;
 use Packages\Properties\Contracts\PropertiesServiceContract;
+use Packages\Properties\Listeners\PropertiesListener;
+use Packages\Properties\Models\Property;
+use Packages\Properties\Policies\PropertiesPolicy;
 use Packages\Properties\Services\PropertiesService;
 
 class PropertiesServiceProvider extends AbstractModuleServiceProvider
@@ -15,5 +22,15 @@ class PropertiesServiceProvider extends AbstractModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(PropertiesServiceContract::class, PropertiesService::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Property::class, PropertiesPolicy::class);
+
+        Event::listen(OwnershipsEvent::class, [PropertiesListener::class, 'handle']);
+        Event::listen(OccupancyEvent::class, [PropertiesListener::class, 'handle']);
     }
 }

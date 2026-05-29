@@ -2,10 +2,12 @@
 
 namespace Packages\Households\Listeners;
 
+use Packages\Households\Events\HouseholdsEvent;
+
 class HouseholdsListener
 {
-    public function handle(object $event): void
+    public function handle(HouseholdsEvent $event): void
     {
-        // Respond to module or cross-module events here.
+        // Household projections and notifications can subscribe here.
     }
 }
