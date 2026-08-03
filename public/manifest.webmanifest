@@ -1,0 +1,54 @@
+{
+    "name": "VRP HOA Portal",
+    "short_name": "VRP HOA",
+    "description": "Resident and managing agent portal for the VRP Home Owners Association.",
+    "start_url": "/dashboard",
+    "display": "standalone",
+    "background_color": "#f8fafc",
+    "theme_color": "#0f766e",
+    "lang": "en",
+    "scope": "/",
+    "id": "/",
+    "orientation": "portrait-primary",
+    "categories": [
+        "productivity",
+        "utilities"
+    ],
+    "icons": [
+        {
+            "src": "/images/pwa/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/images/pwa/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "/images/pwa/icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/images/pwa/icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "/images/hero/hero.png",
+            "sizes": "790x525",
+            "type": "image/png",
+            "form_factor": "wide"
+        },
+        {
+            "src": "/images/hoa/hoaview.png",
+            "sizes": "790x525",
+            "type": "image/png"
+        }
+    ]
+}

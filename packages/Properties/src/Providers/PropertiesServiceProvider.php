@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Packages\Occupancy\Events\OccupancyEvent;
 use Packages\Ownerships\Events\OwnershipsEvent;
+use Packages\Properties\Console\Commands\ImportProperties;
 use Packages\Properties\Contracts\PropertiesServiceContract;
 use Packages\Properties\Listeners\PropertiesListener;
 use Packages\Properties\Models\Property;
@@ -32,5 +33,11 @@ class PropertiesServiceProvider extends AbstractModuleServiceProvider
 
         Event::listen(OwnershipsEvent::class, [PropertiesListener::class, 'handle']);
         Event::listen(OccupancyEvent::class, [PropertiesListener::class, 'handle']);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                ImportProperties::class,
+            ]);
+        }
     }
 }

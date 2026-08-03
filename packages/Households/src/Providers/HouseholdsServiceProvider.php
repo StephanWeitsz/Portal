@@ -4,6 +4,7 @@ namespace Packages\Households\Providers;
 
 use App\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Packages\Households\Console\Commands\ImportHouseholds;
 use Packages\Households\Contracts\HouseholdsServiceContract;
 use Packages\Households\Models\Household;
 use Packages\Households\Policies\HouseholdsPolicy;
@@ -25,5 +26,11 @@ class HouseholdsServiceProvider extends AbstractModuleServiceProvider
         parent::boot();
 
         Gate::policy(Household::class, HouseholdsPolicy::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                ImportHouseholds::class,
+            ]);
+        }
     }
 }

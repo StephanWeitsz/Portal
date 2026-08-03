@@ -40,7 +40,7 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
     {
         return $this->result(
             Household::query()
-                ->with(['users', 'primaryContact'])
+                ->with(['property', 'users', 'primaryContact'])
                 ->orderBy('household_name')
                 ->get(),
         );
@@ -49,6 +49,7 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
     private function attributes(HouseholdsData $data): array
     {
         return [
+            'property_id' => $data->property_id,
             'household_name' => $data->household_name,
             'payment_status' => $data->payment_status,
             'primary_contact_id' => $data->primary_contact_id,
@@ -57,6 +58,24 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
 
     private function syncMembers(Household $household, HouseholdsData $data): void
     {
+        if ($data->members !== []) {
+            $members = collect($data->members)
+                ->filter(fn (array $member): bool => ! empty($member['user_id']))
+                ->mapWithKeys(fn (array $member): array => [(int) $member['user_id'] => [
+                    'relationship' => $member['relationship'] ?? null,
+                    'is_primary' => (bool) ($member['is_primary'] ?? false),
+                ]])
+                ->all();
+
+            if ($data->primary_contact_id && ! isset($members[$data->primary_contact_id])) {
+                $members[$data->primary_contact_id] = ['relationship' => 'primary', 'is_primary' => true];
+            }
+
+            $household->users()->sync($members);
+
+            return;
+        }
+
         if ($data->user_ids === []) {
             return;
         }

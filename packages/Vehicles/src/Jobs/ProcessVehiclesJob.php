@@ -11,7 +11,5 @@ class ProcessVehiclesJob extends ModuleJob
         $this->onQueue('vehicles');
     }
 
-    public function handle(): void
-    {
-    }
+    public function handle(): void {}
 }

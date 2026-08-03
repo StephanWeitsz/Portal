@@ -13,6 +13,18 @@
                 <flux:navbar.item icon="layout-grid" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                     {{ __('Dashboard') }}
                 </flux:navbar.item>
+
+                @can('vehicles.view')
+                    <flux:navbar.item icon="truck" :href="route('vehicles.index')" :current="request()->routeIs('vehicles.*')" wire:navigate>
+                        {{ __('Vehicle tags') }}
+                    </flux:navbar.item>
+                @endcan
+
+                @hasanyrole('super-admin|hoa-admin|managing-agent')
+                    <flux:navbar.item icon="shield-check" :href="route('admin.dashboard')" :current="request()->routeIs('admin.*')" wire:navigate>
+                        {{ __('Admin') }}
+                    </flux:navbar.item>
+                @endhasanyrole
             </flux:navbar>
 
             <flux:spacer />
@@ -56,6 +68,12 @@
                     <flux:sidebar.item icon="layout-grid" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard')  }}
                     </flux:sidebar.item>
+
+                    @hasanyrole('super-admin|hoa-admin|managing-agent')
+                        <flux:sidebar.item icon="shield-check" :href="route('admin.dashboard')" :current="request()->routeIs('admin.*')" wire:navigate>
+                            {{ __('Admin') }}
+                        </flux:sidebar.item>
+                    @endhasanyrole
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

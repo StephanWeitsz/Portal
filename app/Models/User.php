@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Packages\Audit\Concerns\LogsAuditActivity;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -19,14 +20,19 @@ use Packages\Committee\Models\CommitteeMemberProfile;
 use Packages\Households\Models\Household;
 use Packages\Occupancy\Models\Occupancy;
 use Packages\Ownerships\Models\Ownership;
+use Packages\Queries\Models\QueryTicket;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
+    protected string $auditLogName = 'roles';
+
+    protected array $auditLogAttributes = ['name', 'email', 'email_verified_at'];
+
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, LogsAuditActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
@@ -73,6 +79,16 @@ class User extends Authenticatable implements PasskeyUser
     public function occupancies(): HasMany
     {
         return $this->hasMany(Occupancy::class, 'resident_id');
+    }
+
+    public function queryTickets(): HasMany
+    {
+        return $this->hasMany(QueryTicket::class, 'resident_id');
+    }
+
+    public function assignedQueryTickets(): HasMany
+    {
+        return $this->hasMany(QueryTicket::class, 'assigned_to_id');
     }
 
     public function committeeProfile()

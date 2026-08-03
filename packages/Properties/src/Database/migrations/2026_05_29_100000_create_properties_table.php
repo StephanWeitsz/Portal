@@ -10,11 +10,13 @@ return new class extends Migration
     {
         Schema::create('properties', function (Blueprint $table): void {
             $table->id();
-            $table->string('property_number')->unique();
+            $table->string('property_number');
             $table->string('street');
             $table->string('section')->nullable()->index();
             $table->string('status')->default('active')->index();
             $table->timestamps();
+
+            $table->unique(['property_number', 'street']);
         });
     }
 

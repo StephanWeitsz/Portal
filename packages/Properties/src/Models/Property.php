@@ -5,6 +5,7 @@ namespace Packages\Properties\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Packages\Audit\Concerns\LogsAuditActivity;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Packages\Occupancy\Models\Occupancy;
 use Packages\Ownerships\Models\Ownership;
@@ -12,7 +13,11 @@ use Packages\Ownerships\Models\Ownership;
 #[Fillable(['property_number', 'street', 'section', 'status'])]
 class Property extends Model
 {
-    use HasFactory;
+    protected string $auditLogName = 'ownership';
+
+    protected array $auditLogAttributes = ['property_number', 'street', 'section', 'status'];
+
+    use HasFactory, LogsAuditActivity;
 
     public function ownerships(): HasMany
     {

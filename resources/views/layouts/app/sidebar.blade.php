@@ -15,6 +15,37 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
+
+                    {{-- message-square --}}
+                    @can('queries.view')
+                        <flux:sidebar.item icon="queue-list" :href="route('queries.index')" :current="request()->routeIs('queries.*')" wire:navigate>
+                            {{ __('Queries') }}
+                        </flux:sidebar.item>
+                    @endcan
+
+                    @can('vehicles.view')
+                        <flux:sidebar.item icon="truck" :href="route('vehicles.index')" :current="request()->routeIs('vehicles.*')" wire:navigate>
+                            {{ __('Vehicle tags') }}
+                        </flux:sidebar.item>
+                    @endcan
+
+                    @can('events.view')
+                        <flux:sidebar.item icon="calendar-days" :href="route('events.index')" :current="request()->routeIs('events.*')" wire:navigate>
+                            {{ __('Events') }}
+                        </flux:sidebar.item>
+                    @endcan
+
+                    @can('rules.view')
+                        <flux:sidebar.item icon="book-open-text" :href="route('rules.index')" :current="request()->routeIs('rules.*')" wire:navigate>
+                            {{ __('HOA rules') }}
+                        </flux:sidebar.item>
+                    @endcan
+
+                    @hasanyrole('super-admin|hoa-admin|managing-agent')
+                        <flux:sidebar.item icon="shield-check" :href="route('admin.dashboard')" :current="request()->routeIs('admin.*')" wire:navigate>
+                            {{ __('Admin') }}
+                        </flux:sidebar.item>
+                    @endhasanyrole
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

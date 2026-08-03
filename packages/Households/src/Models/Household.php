@@ -6,13 +6,24 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Packages\Audit\Concerns\LogsAuditActivity;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Packages\Properties\Models\Property;
 
-#[Fillable(['household_name', 'payment_status', 'primary_contact_id'])]
+#[Fillable(['property_id', 'household_name', 'payment_status', 'primary_contact_id'])]
 class Household extends Model
 {
-    use HasFactory;
+    protected string $auditLogName = 'ownership';
+
+    protected array $auditLogAttributes = ['property_id', 'household_name', 'payment_status', 'primary_contact_id'];
+
+    use HasFactory, LogsAuditActivity;
+
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
 
     public function primaryContact(): BelongsTo
     {
