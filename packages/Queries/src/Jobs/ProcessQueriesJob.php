@@ -2,7 +2,7 @@
 
 namespace Packages\Queries\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessQueriesJob extends ModuleJob
 {

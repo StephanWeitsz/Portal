@@ -2,6 +2,6 @@
 
 namespace Packages\Ownerships\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class OwnershipsPolicy extends ModulePolicy {}

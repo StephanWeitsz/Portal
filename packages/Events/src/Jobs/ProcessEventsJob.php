@@ -2,7 +2,7 @@
 
 namespace Packages\Events\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessEventsJob extends ModuleJob
 {

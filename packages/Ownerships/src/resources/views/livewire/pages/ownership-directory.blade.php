@@ -1,9 +1,71 @@
-
 <section class="flex h-full w-full flex-1 flex-col gap-6">
     <div class="flex flex-col gap-1">
         <flux:heading size="xl">{{ __('Ownerships') }}</flux:heading>
         <flux:subheading>{{ __('Historical and current ownership shares by property.') }}</flux:subheading>
     </div>
+
+    @if (session('status'))
+        <div class="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
+            {{ session('status') }}
+        </div>
+    @endif
+
+    @canany(['ownerships.create', 'ownerships.update'])
+        <form wire:submit="save" class="space-y-4 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900">
+            <div class="flex items-center justify-between gap-3">
+                <flux:heading size="lg">{{ $editingId ? __('Edit ownership') : __('Add ownership') }}</flux:heading>
+                @if ($editingId)
+                    <button type="button" wire:click="resetForm" class="rounded-md px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800">{{ __('Cancel') }}</button>
+                @endif
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+                <label class="block text-sm font-medium">
+                    {{ __('Owner') }}
+                    <select wire:model="owner_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                        <option value="">{{ __('Select owner') }}</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }} - {{ $user->email }}</option>
+                        @endforeach
+                    </select>
+                    @error('owner_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
+
+                <label class="block text-sm font-medium">
+                    {{ __('Property') }}
+                    <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                        <option value="">{{ __('Select property') }}</option>
+                        @foreach ($properties as $property)
+                            <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
+                        @endforeach
+                    </select>
+                    @error('property_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
+
+                <label class="block text-sm font-medium">
+                    {{ __('Share') }}
+                    <input type="number" min="0.01" max="100" step="0.01" wire:model="ownership_percentage" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                    @error('ownership_percentage') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
+
+                <label class="block text-sm font-medium">
+                    {{ __('Start date') }}
+                    <input type="date" wire:model="start_date" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                    @error('start_date') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
+
+                <label class="block text-sm font-medium">
+                    {{ __('End date') }}
+                    <input type="date" wire:model="end_date" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                    @error('end_date') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
+            </div>
+
+            <button class="rounded-md bg-neutral-950 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-950">
+                {{ $editingId ? __('Update ownership') : __('Create ownership') }}
+            </button>
+        </form>
+    @endcanany
 
     <div class="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700">
         <table class="w-full text-left text-sm">
@@ -14,20 +76,32 @@
                     <th class="px-4 py-3">{{ __('Share') }}</th>
                     <th class="px-4 py-3">{{ __('Start') }}</th>
                     <th class="px-4 py-3">{{ __('End') }}</th>
+                    <th class="px-4 py-3"></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                 @forelse ($ownerships as $ownership)
                     <tr>
-                        <td class="px-4 py-3 font-medium">{{ $ownership->property?->property_number }}</td>
+                        <td class="px-4 py-3 font-medium">{{ $ownership->property?->property_number }} {{ $ownership->property?->street ? '- '.$ownership->property->street : '' }}</td>
                         <td class="px-4 py-3">{{ $ownership->owner?->name }}</td>
                         <td class="px-4 py-3">{{ $ownership->ownership_percentage }}%</td>
                         <td class="px-4 py-3">{{ $ownership->start_date?->toFormattedDateString() }}</td>
                         <td class="px-4 py-3">{{ $ownership->end_date?->toFormattedDateString() ?? __('Current') }}</td>
+                        <td class="px-4 py-3 text-right">
+                            @can('ownerships.update')
+                                <button type="button" wire:click="edit({{ $ownership->id }})" class="text-sm text-blue-600">{{ __('Edit') }}</button>
+                                @if ($ownership->end_date === null)
+                                    <button type="button" wire:click="end({{ $ownership->id }})" wire:confirm="{{ __('End this ownership today?') }}" class="ml-3 text-sm text-amber-700">{{ __('End') }}</button>
+                                @endif
+                            @endcan
+                            @can('ownerships.delete')
+                                <button type="button" wire:click="delete({{ $ownership->id }})" wire:confirm="{{ __('Delete this ownership record?') }}" class="ml-3 text-sm text-red-600">{{ __('Delete') }}</button>
+                            @endcan
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-8 text-center text-neutral-500">{{ __('No ownership records yet.') }}</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-neutral-500">{{ __('No ownership records yet.') }}</td>
                     </tr>
                 @endforelse
             </tbody>

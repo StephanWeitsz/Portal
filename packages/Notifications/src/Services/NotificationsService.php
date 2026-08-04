@@ -4,7 +4,7 @@ namespace Packages\Notifications\Services;
 
 use App\Models\NotificationPreference;
 use App\Models\User;
-use App\Services\BaseService;
+use Packages\Core\Services\BaseService;
 use App\Services\Notifications\NotificationPreferenceService;
 use Packages\Notifications\Contracts\NotificationsServiceContract;
 use Packages\Notifications\DTOs\NotificationPreferencesData;

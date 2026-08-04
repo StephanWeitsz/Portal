@@ -2,7 +2,7 @@
 
 namespace Packages\Identity\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class IdentityEvent extends DomainEvent
 {

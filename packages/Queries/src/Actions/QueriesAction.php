@@ -2,7 +2,7 @@
 
 namespace Packages\Queries\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class QueriesAction extends BaseAction
 {

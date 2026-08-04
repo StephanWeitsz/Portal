@@ -2,7 +2,7 @@
 
 namespace Packages\Households\Contracts;
 
-use App\Services\ServiceResult;
+use Packages\Core\Services\ServiceResult;
 use Packages\Households\DTOs\HouseholdsData;
 use Packages\Households\Models\Household;
 

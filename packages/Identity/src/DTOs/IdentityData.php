@@ -2,7 +2,7 @@
 
 namespace Packages\Identity\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class IdentityData extends DataTransferObject
 {

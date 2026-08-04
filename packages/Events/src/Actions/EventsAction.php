@@ -2,7 +2,7 @@
 
 namespace Packages\Events\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class EventsAction extends BaseAction
 {

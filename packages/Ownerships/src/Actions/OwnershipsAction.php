@@ -2,8 +2,8 @@
 
 namespace Packages\Ownerships\Actions;
 
-use App\Actions\BaseAction;
-use App\Services\ServiceResult;
+use Packages\Core\Actions\BaseAction;
+use Packages\Core\Services\ServiceResult;
 use Packages\Ownerships\Contracts\OwnershipsServiceContract;
 use Packages\Ownerships\DTOs\OwnershipsData;
 

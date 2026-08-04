@@ -11,6 +11,8 @@ return new class extends Migration
         Schema::create('vehicle_tag_applications', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('resident_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('household_id')->nullable()->constrained('households')->nullOnDelete();
+            $table->foreignId('occupant_id')->nullable()->constrained('occupants')->nullOnDelete();
             $table->foreignId('approved_by_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('rejected_by_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('collected_by_id')->nullable()->constrained('users')->nullOnDelete();
@@ -30,6 +32,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['resident_id', 'state']);
+            $table->index(['household_id', 'state']);
+            $table->index(['occupant_id', 'state']);
             $table->index('plate_number');
         });
     }

@@ -2,7 +2,7 @@
 
 namespace Packages\Finance\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class FinanceAction extends BaseAction
 {

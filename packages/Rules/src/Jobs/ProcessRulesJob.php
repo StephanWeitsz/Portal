@@ -2,7 +2,7 @@
 
 namespace Packages\Rules\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessRulesJob extends ModuleJob
 {

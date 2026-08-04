@@ -2,7 +2,7 @@
 
 namespace Packages\Marketplace\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class MarketplaceAction extends BaseAction
 {

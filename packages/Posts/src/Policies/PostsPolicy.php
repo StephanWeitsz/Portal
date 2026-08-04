@@ -2,7 +2,7 @@
 
 namespace Packages\Posts\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class PostsPolicy extends ModulePolicy
 {

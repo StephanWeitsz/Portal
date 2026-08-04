@@ -2,7 +2,7 @@
 
 namespace Packages\Identity\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class IdentityPolicy extends ModulePolicy
 {

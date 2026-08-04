@@ -2,7 +2,7 @@
 
 namespace Packages\Compliance\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class ComplianceEvent extends DomainEvent
 {

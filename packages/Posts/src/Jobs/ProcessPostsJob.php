@@ -2,7 +2,7 @@
 
 namespace Packages\Posts\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessPostsJob extends ModuleJob
 {

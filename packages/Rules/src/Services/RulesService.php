@@ -2,7 +2,7 @@
 
 namespace Packages\Rules\Services;
 
-use App\Services\BaseService;
+use Packages\Core\Services\BaseService;
 use Packages\Rules\Contracts\RulesServiceContract;
 
 class RulesService extends BaseService implements RulesServiceContract

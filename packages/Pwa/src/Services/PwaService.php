@@ -2,7 +2,7 @@
 
 namespace Packages\Pwa\Services;
 
-use App\Services\BaseService;
+use Packages\Core\Services\BaseService;
 use Packages\Pwa\Contracts\PwaServiceContract;
 
 class PwaService extends BaseService implements PwaServiceContract

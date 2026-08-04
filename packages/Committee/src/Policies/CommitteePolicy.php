@@ -2,7 +2,7 @@
 
 namespace Packages\Committee\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class CommitteePolicy extends ModulePolicy
 {

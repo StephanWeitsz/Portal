@@ -2,7 +2,7 @@
 
 namespace Packages\Households\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class HouseholdsEvent extends DomainEvent
 {

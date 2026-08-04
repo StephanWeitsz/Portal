@@ -1,7 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Packages\Marketplace\Livewire\Pages\MarketplaceAds;
 
-Route::middleware(['web', 'auth'])->prefix('marketplace')->name('marketplace.')->group(function (): void {
-    // Module web routes belong here.
+Route::middleware(['web', 'auth', 'verified'])->prefix('marketplace')->name('marketplace.')->group(function (): void {
+    Route::livewire('/', MarketplaceAds::class)->name('index');
 });

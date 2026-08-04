@@ -2,7 +2,7 @@
 
 namespace Packages\Notifications\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Notifications\Contracts\NotificationsServiceContract;
 use Packages\Notifications\Services\NotificationsService;
 

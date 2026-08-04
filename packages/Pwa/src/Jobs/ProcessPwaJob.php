@@ -2,7 +2,7 @@
 
 namespace Packages\Pwa\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessPwaJob extends ModuleJob
 {

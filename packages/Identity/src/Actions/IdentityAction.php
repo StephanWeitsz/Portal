@@ -2,7 +2,7 @@
 
 namespace Packages\Identity\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class IdentityAction extends BaseAction
 {

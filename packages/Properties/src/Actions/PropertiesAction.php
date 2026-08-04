@@ -2,8 +2,8 @@
 
 namespace Packages\Properties\Actions;
 
-use App\Actions\BaseAction;
-use App\Services\ServiceResult;
+use Packages\Core\Actions\BaseAction;
+use Packages\Core\Services\ServiceResult;
 use Packages\Properties\Contracts\PropertiesServiceContract;
 use Packages\Properties\DTOs\PropertiesData;
 use Packages\Properties\Models\Property;

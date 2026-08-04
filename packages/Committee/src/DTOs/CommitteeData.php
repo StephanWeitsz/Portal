@@ -2,7 +2,7 @@
 
 namespace Packages\Committee\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class CommitteeData extends DataTransferObject
 {

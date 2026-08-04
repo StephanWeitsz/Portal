@@ -2,8 +2,8 @@
 
 namespace Packages\Properties\Services;
 
-use App\Services\BaseService;
-use App\Services\ServiceResult;
+use Packages\Core\Services\BaseService;
+use Packages\Core\Services\ServiceResult;
 use Packages\Properties\Contracts\PropertiesServiceContract;
 use Packages\Properties\DTOs\PropertiesData;
 use Packages\Properties\Events\PropertiesEvent;

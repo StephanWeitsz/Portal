@@ -2,7 +2,7 @@
 
 namespace Packages\Events\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class EventsPolicy extends ModulePolicy
 {

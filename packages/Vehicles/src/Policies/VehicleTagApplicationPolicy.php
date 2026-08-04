@@ -4,6 +4,8 @@ namespace Packages\Vehicles\Policies;
 
 use App\Models\User;
 use Packages\Vehicles\Models\VehicleTagApplication;
+use Packages\Vehicles\States\Approved;
+use Packages\Vehicles\States\Collected;
 use Packages\Vehicles\States\Pending;
 
 class VehicleTagApplicationPolicy
@@ -41,7 +43,8 @@ class VehicleTagApplicationPolicy
 
     public function downloadConfirmation(User $user, VehicleTagApplication $application): bool
     {
-        return $this->view($user, $application) && $application->hasConfirmation();
+        return $this->view($user, $application)
+            && ($application->state instanceof Approved || $application->state instanceof Collected);
     }
 
     public function delete(User $user, VehicleTagApplication $application): bool

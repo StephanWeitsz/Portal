@@ -2,7 +2,7 @@
 
 namespace Packages\Incidents\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessIncidentsJob extends ModuleJob
 {

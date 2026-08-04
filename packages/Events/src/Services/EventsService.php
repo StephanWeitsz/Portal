@@ -2,7 +2,7 @@
 
 namespace Packages\Events\Services;
 
-use App\Services\BaseService;
+use Packages\Core\Services\BaseService;
 use Packages\Events\Contracts\EventsServiceContract;
 
 class EventsService extends BaseService implements EventsServiceContract

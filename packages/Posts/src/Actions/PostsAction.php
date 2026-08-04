@@ -2,7 +2,7 @@
 
 namespace Packages\Posts\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class PostsAction extends BaseAction
 {

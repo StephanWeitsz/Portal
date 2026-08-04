@@ -2,7 +2,7 @@
 
 namespace Packages\Properties\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class PropertiesEvent extends DomainEvent
 {

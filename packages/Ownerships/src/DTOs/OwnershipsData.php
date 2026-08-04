@@ -2,7 +2,7 @@
 
 namespace Packages\Ownerships\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class OwnershipsData extends DataTransferObject
 {

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Packages\Audit\Concerns\LogsAuditActivity;
@@ -18,6 +19,7 @@ use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Packages\Committee\Models\CommitteeMemberProfile;
 use Packages\Households\Models\Household;
+use Packages\Occupancy\Models\Occupant;
 use Packages\Occupancy\Models\Occupancy;
 use Packages\Ownerships\Models\Ownership;
 use Packages\Queries\Models\QueryTicket;
@@ -79,6 +81,11 @@ class User extends Authenticatable implements PasskeyUser
     public function occupancies(): HasMany
     {
         return $this->hasMany(Occupancy::class, 'resident_id');
+    }
+
+    public function occupantProfile(): HasOne
+    {
+        return $this->hasOne(Occupant::class);
     }
 
     public function queryTickets(): HasMany

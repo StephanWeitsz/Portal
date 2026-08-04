@@ -2,7 +2,7 @@
 
 namespace Packages\Ownerships\Contracts;
 
-use App\Services\ServiceResult;
+use Packages\Core\Services\ServiceResult;
 use Packages\Ownerships\DTOs\OwnershipsData;
 use Packages\Ownerships\Models\Ownership;
 
@@ -12,7 +12,11 @@ interface OwnershipsServiceContract
 
     public function create(OwnershipsData $data): ServiceResult;
 
+    public function update(Ownership $ownership, OwnershipsData $data): ServiceResult;
+
     public function end(Ownership $ownership, ?string $endDate = null): ServiceResult;
+
+    public function delete(Ownership $ownership): ServiceResult;
 
     public function historyForProperty(int $propertyId): ServiceResult;
 

@@ -2,6 +2,6 @@
 
 namespace Packages\Households\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class HouseholdsPolicy extends ModulePolicy {}

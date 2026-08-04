@@ -2,7 +2,7 @@
 
 namespace Packages\Rules\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Packages\Rules\Contracts\RulesServiceContract;
 use Packages\Rules\Models\HoaRule;

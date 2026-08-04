@@ -2,8 +2,8 @@
 
 namespace Packages\Households\Actions;
 
-use App\Actions\BaseAction;
-use App\Services\ServiceResult;
+use Packages\Core\Actions\BaseAction;
+use Packages\Core\Services\ServiceResult;
 use Packages\Households\Contracts\HouseholdsServiceContract;
 use Packages\Households\DTOs\HouseholdsData;
 use Packages\Households\Models\Household;

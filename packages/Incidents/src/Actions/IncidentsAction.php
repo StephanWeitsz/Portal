@@ -2,7 +2,7 @@
 
 namespace Packages\Incidents\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class IncidentsAction extends BaseAction
 {

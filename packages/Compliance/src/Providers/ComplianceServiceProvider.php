@@ -2,7 +2,7 @@
 
 namespace Packages\Compliance\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Packages\Compliance\Contracts\ComplianceServiceContract;
 use Packages\Compliance\Models\ComplianceCase;

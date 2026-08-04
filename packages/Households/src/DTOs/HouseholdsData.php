@@ -2,7 +2,7 @@
 
 namespace Packages\Households\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class HouseholdsData extends DataTransferObject
 {
@@ -14,5 +14,6 @@ readonly class HouseholdsData extends DataTransferObject
         public ?int $primary_contact_id = null,
         public array $user_ids = [],
         public array $members = [],
+        public array $occupants = [],
     ) {}
 }

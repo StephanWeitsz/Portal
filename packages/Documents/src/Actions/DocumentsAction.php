@@ -2,7 +2,7 @@
 
 namespace Packages\Documents\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class DocumentsAction extends BaseAction
 {

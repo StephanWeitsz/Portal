@@ -2,6 +2,12 @@
 
 namespace Packages\Vehicles\Jobs;
 
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -27,12 +33,15 @@ class GenerateVehicleTagConfirmationPdf implements ShouldQueue
         ])->save();
 
         $path = 'vehicle-tags/confirmations/'.$application->id.'.pdf';
+        $qrPath = 'vehicle-tags/qrcodes/'.$application->id.'.svg';
+        Storage::disk('local')->put($qrPath, $this->qrSvg((string) $application->qr_code_payload));
 
         Storage::disk('local')->put($path, $this->minimalPdf($application));
 
         $application->forceFill([
             'confirmation_disk' => 'local',
             'confirmation_path' => $path,
+            'qr_code_path' => $qrPath,
         ])->save();
     }
 
@@ -51,17 +60,18 @@ class GenerateVehicleTagConfirmationPdf implements ShouldQueue
             'Plate: '.$application->plate_number,
             'Status: '.$application->state->label(),
             'Approved: '.($application->approved_at?->format('Y-m-d H:i') ?? 'Pending'),
-            'QR Payload: '.$application->qr_code_payload,
         ];
 
         $content = 'BT /F1 14 Tf 72 760 Td';
 
         foreach ($lines as $index => $line) {
-            $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\(', '\)'], $line);
+            $escaped = $this->escapePdfText($line);
             $content .= ($index === 0 ? '' : ' 0 -24 Td')." ({$escaped}) Tj";
         }
 
         $content .= ' ET';
+        $content .= $this->qrPdfCommands((string) $application->qr_code_payload, 360, 560, 150);
+        $content .= ' BT /F1 10 Tf 360 540 Td (Scan to verify vehicle tag) Tj ET';
 
         $objects = [
             '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
@@ -99,5 +109,49 @@ startxref
 {$xref}
 %%EOF
 ";
+    }
+
+    private function qrPdfCommands(string $payload, float $x, float $y, float $size): string
+    {
+        $matrix = Encoder::encode($payload, ErrorCorrectionLevel::M(), 'UTF-8', prefixEci: false)->getMatrix();
+        $quietZone = 4;
+        $moduleSize = $size / ($matrix->getWidth() + ($quietZone * 2));
+        $commands = sprintf(
+            ' q 1 1 1 rg %.3F %.3F %.3F %.3F re f 0 0 0 rg',
+            $x,
+            $y,
+            $size,
+            $size,
+        );
+
+        for ($row = 0; $row < $matrix->getHeight(); $row++) {
+            for ($column = 0; $column < $matrix->getWidth(); $column++) {
+                if ($matrix->get($column, $row) !== 1) {
+                    continue;
+                }
+
+                $moduleX = $x + (($column + $quietZone) * $moduleSize);
+                $moduleY = $y + $size - (($row + $quietZone + 1) * $moduleSize);
+
+                $commands .= sprintf(' %.3F %.3F %.3F %.3F re f', $moduleX, $moduleY, $moduleSize, $moduleSize);
+            }
+        }
+
+        return $commands.' Q';
+    }
+
+    private function escapePdfText(string $text): string
+    {
+        return str_replace(['\\', '(', ')'], ['\\\\', '\(', '\)'], $text);
+    }
+
+    private function qrSvg(string $payload): string
+    {
+        $renderer = new ImageRenderer(
+            new RendererStyle(256, 4),
+            new SvgImageBackEnd(),
+        );
+
+        return (new Writer($renderer))->writeString($payload, 'UTF-8', ErrorCorrectionLevel::M());
     }
 }

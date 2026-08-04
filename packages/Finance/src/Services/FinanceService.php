@@ -2,9 +2,22 @@
 
 namespace Packages\Finance\Services;
 
-use App\Services\BaseService;
+use App\Models\BillingAccount;
+use App\Models\BillingPayment;
+use App\Models\BillingStatement;
+use App\Models\PaymentImport;
+use App\Models\RecurringPayment;
+use App\Models\User;
+use App\Services\Billing\BillingCycleService;
+use App\Services\Billing\FinancialSummaryService;
+use App\Services\Billing\InvoiceGenerationService;
+use App\Services\Billing\PaymentAllocationService;
+use App\Services\Billing\StatementGenerationService;
+use Packages\Core\Services\BaseService;
+use App\Services\Payments\PaymentImportService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -12,15 +25,136 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Packages\Finance\Contracts\FinanceServiceContract;
+use Packages\Finance\DTOs\BillingPaymentData;
+use Packages\Finance\DTOs\EftImportData;
+use Packages\Finance\DTOs\FinanceData;
+use Packages\Finance\DTOs\LedgerEntryData;
+use Packages\Finance\DTOs\LevyRunData;
+use Packages\Finance\DTOs\RecurringPaymentData;
+use Packages\Finance\DTOs\StatementRunData;
 use Packages\Finance\Models\LedgerEntry;
 use Packages\Finance\Models\LedgerTransaction;
 use Packages\Properties\Models\Property;
 
 class FinanceService extends BaseService implements FinanceServiceContract
 {
+    public function __construct(
+        private readonly BillingCycleService $billingCycles,
+        private readonly InvoiceGenerationService $invoices,
+        private readonly StatementGenerationService $statements,
+        private readonly PaymentAllocationService $billingPayments,
+        private readonly PaymentImportService $paymentImports,
+        private readonly FinancialSummaryService $financialSummary,
+    ) {
+    }
+
     public function moduleName(): string
     {
         return 'Finance';
+    }
+
+    public function summary(CarbonInterface|string|null $periodStart = null, CarbonInterface|string|null $periodEnd = null): FinanceData
+    {
+        $summary = $this->financialSummary->summary(
+            $periodStart === null ? null : Carbon::parse($periodStart),
+            $periodEnd === null ? null : Carbon::parse($periodEnd),
+        );
+
+        return new FinanceData(
+            periodStart: $summary['period']['start'],
+            periodEnd: $summary['period']['end'],
+            activeAccounts: $summary['accounts']['active'],
+            chargesTotal: $summary['charges_total'],
+            paymentsTotal: $summary['payments_total'],
+            outstandingTotal: $summary['outstanding_total'],
+        );
+    }
+
+    public function postLedgerEntry(LedgerEntryData $data): LedgerTransaction
+    {
+        return match ($data->entryType) {
+            'levy' => $this->generateLevy($data->propertyId, $data->amount, $data->effectiveDate, $data->attributes()),
+            'payment' => $this->recordPayment($data->propertyId, $data->amount, $data->effectiveDate, $data->attributes()),
+            'penalty' => $this->applyPenalty($data->propertyId, $data->amount, $data->effectiveDate, $data->attributes()),
+            'credit' => $this->applyCredit($data->propertyId, $data->amount, $data->effectiveDate, $data->attributes()),
+            'adjustment' => $this->postAdjustment($data->propertyId, $data->amount, $data->direction, $data->effectiveDate, $data->attributes()),
+            default => throw new InvalidArgumentException('Unsupported ledger entry type.'),
+        };
+    }
+
+    public function runMonthlyLevies(LevyRunData $data): array
+    {
+        return DB::transaction(function () use ($data): array {
+            $cycle = $this->billingCycles->createMonthlyCycle(
+                $data->periodStart,
+                $data->periodEnd ? CarbonImmutable::parse($data->periodEnd) : null,
+                $data->dueDate ? CarbonImmutable::parse($data->dueDate) : null,
+                $data->defaultLevyAmount,
+                $data->metadata,
+            );
+
+            $charges = $this->billingCycles->generateMonthlyLevies($cycle);
+            $invoices = $this->invoices->generateForCycle($cycle->fresh());
+
+            return [
+                'cycle' => $cycle->fresh(),
+                'charges' => $charges,
+                'invoices' => $invoices,
+            ];
+        });
+    }
+
+    public function generateStatements(StatementRunData $data): int
+    {
+        return $this->statements->generateForPeriod($data->periodStart, $data->periodEnd, $data->renderPdf);
+    }
+
+    public function generateStatementForAccount(int $billingAccountId, StatementRunData $data): BillingStatement
+    {
+        return $this->statements->generateForAccount(
+            BillingAccount::query()->findOrFail($billingAccountId),
+            Carbon::parse($data->periodStart),
+            Carbon::parse($data->periodEnd),
+            $data->renderPdf,
+        );
+    }
+
+    public function recordBillingPayment(BillingPaymentData $data): BillingPayment
+    {
+        return $this->billingPayments->recordPayment(
+            BillingAccount::query()->findOrFail($data->billingAccountId),
+            (float) $data->amount,
+            array_filter($data->attributes(), fn ($value): bool => $value !== null),
+        );
+    }
+
+    public function createRecurringPayment(RecurringPaymentData $data): RecurringPayment
+    {
+        User::query()->findOrFail($data->userId);
+
+        $startsOn = $this->date($data->startsOn);
+
+        return RecurringPayment::query()->create([
+            'user_id' => $data->userId,
+            'payment_method_id' => $data->paymentMethodId,
+            'amount' => $this->money($data->amount),
+            'currency' => $data->currency,
+            'frequency' => $data->frequency,
+            'status' => RecurringPayment::STATUS_ACTIVE,
+            'starts_on' => $startsOn,
+            'next_run_on' => $data->nextRunOn ? $this->date($data->nextRunOn) : $startsOn,
+            'ends_on' => $data->endsOn ? $this->date($data->endsOn) : null,
+            'metadata' => $data->metadata,
+        ]);
+    }
+
+    public function createEftImport(EftImportData $data): PaymentImport
+    {
+        return $this->paymentImports->createEftImport(
+            User::query()->findOrFail($data->uploadedBy),
+            $data->disk,
+            $data->path,
+        );
     }
 
     public function generateLevy(Property|int $property, string|int|float $amount, CarbonInterface|string|null $effectiveDate = null, array $attributes = []): LedgerTransaction

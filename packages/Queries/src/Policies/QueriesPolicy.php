@@ -2,7 +2,7 @@
 
 namespace Packages\Queries\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class QueriesPolicy extends ModulePolicy
 {

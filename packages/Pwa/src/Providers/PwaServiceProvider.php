@@ -2,7 +2,7 @@
 
 namespace Packages\Pwa\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Pwa\Contracts\PwaServiceContract;
 use Packages\Pwa\Services\PwaService;
 

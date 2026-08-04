@@ -2,7 +2,7 @@
 
 namespace Packages\Pwa\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class PwaData extends DataTransferObject
 {

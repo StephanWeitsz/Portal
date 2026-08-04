@@ -2,7 +2,7 @@
 
 namespace Packages\Occupancy\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class OccupancyEvent extends DomainEvent
 {

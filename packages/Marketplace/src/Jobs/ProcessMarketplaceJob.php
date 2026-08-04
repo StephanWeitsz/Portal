@@ -2,7 +2,7 @@
 
 namespace Packages\Marketplace\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessMarketplaceJob extends ModuleJob
 {
@@ -11,7 +11,5 @@ class ProcessMarketplaceJob extends ModuleJob
         $this->onQueue('marketplace');
     }
 
-    public function handle(): void
-    {
-    }
+    public function handle(): void {}
 }

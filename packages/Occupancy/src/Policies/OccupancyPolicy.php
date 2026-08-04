@@ -2,6 +2,6 @@
 
 namespace Packages\Occupancy\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class OccupancyPolicy extends ModulePolicy {}

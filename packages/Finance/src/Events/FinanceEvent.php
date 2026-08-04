@@ -2,7 +2,7 @@
 
 namespace Packages\Finance\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class FinanceEvent extends DomainEvent
 {

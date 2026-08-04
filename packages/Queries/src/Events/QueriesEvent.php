@@ -2,7 +2,7 @@
 
 namespace Packages\Queries\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class QueriesEvent extends DomainEvent
 {

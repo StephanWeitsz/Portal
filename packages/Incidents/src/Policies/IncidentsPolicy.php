@@ -2,7 +2,7 @@
 
 namespace Packages\Incidents\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class IncidentsPolicy extends ModulePolicy
 {

@@ -2,13 +2,10 @@
     <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">HOA rules</h1>
-            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Search, publish, print, and review rule history.</p>
+            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Admin setup for categories, rule content, status, and version history.</p>
         </div>
 
         <div class="flex flex-wrap gap-2">
-            @can('print', \Packages\Rules\Models\HoaRule::class)
-                <a href="{{ route('rules.pdf') }}" class="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Printable PDF</a>
-            @endcan
             @can('create', \Packages\Rules\Models\HoaRule::class)
                 <button type="button" wire:click="create" class="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">New rule</button>
             @endcan

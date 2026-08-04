@@ -2,7 +2,7 @@
 
 namespace Packages\Audit\Services;
 
-use App\Services\BaseService;
+use Packages\Core\Services\BaseService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;

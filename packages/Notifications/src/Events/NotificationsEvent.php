@@ -2,7 +2,7 @@
 
 namespace Packages\Notifications\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class NotificationsEvent extends DomainEvent
 {

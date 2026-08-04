@@ -2,7 +2,7 @@
 
 namespace Packages\Rules\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class RulesAction extends BaseAction
 {

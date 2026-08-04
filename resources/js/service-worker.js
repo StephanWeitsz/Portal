@@ -1,7 +1,7 @@
 import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
+import { CacheFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
 import { BackgroundSyncPlugin } from 'workbox-background-sync';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 import { ExpirationPlugin } from 'workbox-expiration';
@@ -12,14 +12,7 @@ cleanupOutdatedCaches();
 
 precacheAndRoute(self.__WB_MANIFEST);
 
-const pageStrategy = new NetworkFirst({
-    cacheName: 'vrp-offline-shell',
-    networkTimeoutSeconds: 4,
-    plugins: [
-        new CacheableResponsePlugin({ statuses: [0, 200] }),
-        new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 7 * 24 * 60 * 60 }),
-    ],
-});
+const pageStrategy = new NetworkOnly();
 
 registerRoute(
     ({ request, url }) => request.mode === 'navigate' && url.origin === self.location.origin,
@@ -56,14 +49,7 @@ registerRoute(
 
 registerRoute(
     ({ url, request }) => request.method === 'GET' && url.origin === self.location.origin,
-    new NetworkFirst({
-        cacheName: 'vrp-runtime-pages',
-        networkTimeoutSeconds: 4,
-        plugins: [
-            new CacheableResponsePlugin({ statuses: [0, 200] }),
-            new ExpirationPlugin({ maxEntries: 80, maxAgeSeconds: 7 * 24 * 60 * 60 }),
-        ],
-    }),
+    new NetworkOnly(),
 );
 
 const backgroundSyncPlugin = new BackgroundSyncPlugin('vrp-background-sync', {

@@ -2,7 +2,7 @@
 
 namespace Packages\Notifications\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class NotificationsAction extends BaseAction
 {

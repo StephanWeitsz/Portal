@@ -2,7 +2,7 @@
 
 namespace Packages\Pwa\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class PwaAction extends BaseAction
 {

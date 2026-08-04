@@ -2,7 +2,7 @@
 
 namespace Packages\Compliance\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class ComplianceData extends DataTransferObject
 {

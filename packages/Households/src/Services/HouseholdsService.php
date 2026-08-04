@@ -2,12 +2,13 @@
 
 namespace Packages\Households\Services;
 
-use App\Services\BaseService;
-use App\Services\ServiceResult;
+use Packages\Core\Services\BaseService;
+use Packages\Core\Services\ServiceResult;
 use Packages\Households\Contracts\HouseholdsServiceContract;
 use Packages\Households\DTOs\HouseholdsData;
 use Packages\Households\Events\HouseholdsEvent;
 use Packages\Households\Models\Household;
+use Packages\Occupancy\Models\Occupant;
 
 class HouseholdsService extends BaseService implements HouseholdsServiceContract
 {
@@ -19,28 +20,28 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
     public function create(HouseholdsData $data): ServiceResult
     {
         $household = Household::create($this->attributes($data));
-        $this->syncMembers($household, $data);
+        $this->syncOccupants($household, $data);
 
         HouseholdsEvent::dispatch($household->id, 'created');
 
-        return $this->result($household->load('users', 'primaryContact'), 'Household created.');
+        return $this->result($household->load('occupants.user', 'users', 'primaryContact'), 'Household created.');
     }
 
     public function update(Household $household, HouseholdsData $data): ServiceResult
     {
         $household->update($this->attributes($data));
-        $this->syncMembers($household, $data);
+        $this->syncOccupants($household, $data);
 
         HouseholdsEvent::dispatch($household->id, 'updated');
 
-        return $this->result($household->refresh()->load('users', 'primaryContact'), 'Household updated.');
+        return $this->result($household->refresh()->load('occupants.user', 'users', 'primaryContact'), 'Household updated.');
     }
 
     public function list(): ServiceResult
     {
         return $this->result(
             Household::query()
-                ->with(['property', 'users', 'primaryContact'])
+                ->with(['property', 'occupants.user', 'users', 'primaryContact'])
                 ->orderBy('household_name')
                 ->get(),
         );
@@ -83,5 +84,68 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
         $household->users()->syncWithPivotValues($data->user_ids, [
             'is_primary' => false,
         ]);
+    }
+
+    private function syncOccupants(Household $household, HouseholdsData $data): void
+    {
+        if ($data->occupants === []) {
+            $this->syncMembers($household, $data);
+
+            return;
+        }
+
+        $keptOccupantIds = [];
+        $members = [];
+
+        foreach ($data->occupants as $occupantData) {
+            if (blank($occupantData['name'] ?? null) && blank($occupantData['user_id'] ?? null)) {
+                continue;
+            }
+
+            $occupant = null;
+
+            if (! empty($occupantData['id'])) {
+                $occupant = Occupant::query()->where('household_id', $household->id)->find((int) $occupantData['id']);
+            }
+
+            if (! $occupant && ! empty($occupantData['user_id'])) {
+                $occupant = Occupant::query()->where('user_id', $occupantData['user_id'])->first();
+            }
+
+            if (! $occupant) {
+                $occupant = new Occupant(['household_id' => $household->id]);
+            }
+
+            $occupant->fill([
+                'household_id' => $household->id,
+                'user_id' => $occupantData['user_id'] ?? null,
+                'name' => $occupantData['name'] ?? null,
+                'email' => $occupantData['email'] ?? null,
+                'phone' => $occupantData['phone'] ?? null,
+                'relationship' => $occupantData['relationship'] ?? null,
+                'id_number' => $occupantData['id_number'] ?? null,
+                'notes' => $occupantData['notes'] ?? null,
+            ])->save();
+
+            $keptOccupantIds[] = $occupant->id;
+
+            if ($occupant->user_id) {
+                $members[$occupant->user_id] = [
+                    'relationship' => $occupant->relationship,
+                    'is_primary' => $household->primary_contact_id === $occupant->user_id,
+                ];
+            }
+        }
+
+        $household->occupants()
+            ->whereNotIn('id', $keptOccupantIds)
+            ->whereDoesntHave('vehicleTagApplications')
+            ->delete();
+
+        if ($household->primary_contact_id && ! isset($members[$household->primary_contact_id])) {
+            $members[$household->primary_contact_id] = ['relationship' => 'primary', 'is_primary' => true];
+        }
+
+        $household->users()->sync($members);
     }
 }

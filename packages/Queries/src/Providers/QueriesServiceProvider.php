@@ -2,7 +2,7 @@
 
 namespace Packages\Queries\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Packages\Queries\Models\QueryTicket;
 use Packages\Queries\Contracts\QueriesServiceContract;

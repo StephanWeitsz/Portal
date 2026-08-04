@@ -40,6 +40,40 @@ it('creates searchable rules with version history and audit logging', function (
         ->assertSee('Quiet hours');
 });
 
+it('shows active rules on the HOA rules tab and keeps setup on the admin side', function (): void {
+    $resident = rulesUser(['rules.view']);
+    $admin = rulesUser(['rules.view', 'rules.create', 'rules.update']);
+    $admin->assignRole(Role::findOrCreate('hoa-admin', 'web'));
+
+    HoaRule::query()->create([
+        'category' => 'Conduct',
+        'title' => 'Pet etiquette',
+        'description' => 'Pets must be supervised in common areas.',
+        'effective_date' => '2026-08-01',
+        'status' => HoaRule::STATUS_ACTIVE,
+    ]);
+
+    HoaRule::query()->create([
+        'category' => 'Conduct',
+        'title' => 'Draft parking update',
+        'description' => 'Draft only.',
+        'effective_date' => '2026-08-01',
+        'status' => HoaRule::STATUS_DRAFT,
+    ]);
+
+    $this->actingAs($resident)
+        ->get(route('rules.index'))
+        ->assertOk()
+        ->assertSee('Pet etiquette')
+        ->assertDontSee('Draft parking update')
+        ->assertDontSee('New rule');
+
+    $this->actingAs($admin)
+        ->get(route('admin.rules.index'))
+        ->assertOk()
+        ->assertSee('New rule');
+});
+
 it('downloads a printable pdf of active rules', function (): void {
     $user = rulesUser(['rules.view']);
 
@@ -60,7 +94,7 @@ it('downloads a printable pdf of active rules', function (): void {
 function rulesUser(array $permissions): User
 {
     $user = User::factory()->create();
-    $role = Role::create(['name' => 'rules-tester', 'guard_name' => 'web']);
+    $role = Role::create(['name' => 'rules-tester-'.User::query()->count(), 'guard_name' => 'web']);
 
     foreach ($permissions as $permission) {
         Permission::findOrCreate($permission, 'web');

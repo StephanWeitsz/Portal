@@ -2,7 +2,7 @@
 
 namespace Packages\Rules\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class RulesEvent extends DomainEvent
 {

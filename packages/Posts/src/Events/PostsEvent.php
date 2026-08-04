@@ -2,7 +2,7 @@
 
 namespace Packages\Posts\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class PostsEvent extends DomainEvent
 {

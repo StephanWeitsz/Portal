@@ -2,7 +2,7 @@
 
 namespace Packages\Documents\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Documents\Contracts\DocumentsServiceContract;
 use Packages\Documents\Services\DocumentsService;
 

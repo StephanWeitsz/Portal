@@ -2,7 +2,7 @@
 
 namespace Packages\Committee\Actions;
 
-use App\Actions\BaseAction;
+use Packages\Core\Actions\BaseAction;
 
 class CommitteeAction extends BaseAction
 {

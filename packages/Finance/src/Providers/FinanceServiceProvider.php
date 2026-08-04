@@ -2,7 +2,7 @@
 
 namespace Packages\Finance\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Finance\Contracts\FinanceServiceContract;
 use Packages\Finance\Services\FinanceService;
 

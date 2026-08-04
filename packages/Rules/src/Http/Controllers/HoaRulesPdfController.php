@@ -3,12 +3,15 @@
 namespace Packages\Rules\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Response;
 use Packages\Rules\Models\HoaRule;
 use Packages\Rules\Services\HoaRulesPdfGenerator;
 
 class HoaRulesPdfController extends Controller
 {
+    use AuthorizesRequests;
+
     public function __invoke(HoaRulesPdfGenerator $pdfGenerator): Response
     {
         $this->authorize('print', HoaRule::class);

@@ -2,7 +2,7 @@
 
 namespace Packages\Committee\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Committee\Contracts\CommitteeServiceContract;
 use Packages\Committee\Services\CommitteeService;
 

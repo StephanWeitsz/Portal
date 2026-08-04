@@ -10,6 +10,7 @@ use Livewire\Component;
 use Packages\Households\Contracts\HouseholdsServiceContract;
 use Packages\Households\DTOs\HouseholdsData;
 use Packages\Households\Models\Household;
+use Packages\Occupancy\Models\Occupant;
 use Packages\Properties\Models\Property;
 
 #[Title('Households')]
@@ -26,6 +27,8 @@ class HouseholdDirectory extends Component
     public ?int $primary_contact_id = null;
 
     public array $members = [];
+
+    public array $occupants = [];
 
     public function mount(): void
     {
@@ -50,10 +53,15 @@ class HouseholdDirectory extends Component
             'household_name' => ['required', 'string', 'max:255'],
             'payment_status' => ['required', Rule::in(['current', 'pending', 'overdue', 'inactive'])],
             'primary_contact_id' => ['nullable', 'integer', 'exists:users,id'],
-            'members' => ['array'],
-            'members.*.user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'members.*.relationship' => ['nullable', 'string', 'max:80'],
-            'members.*.is_primary' => ['boolean'],
+            'occupants' => ['array'],
+            'occupants.*.id' => ['nullable', 'integer', 'exists:occupants,id'],
+            'occupants.*.user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'occupants.*.name' => ['nullable', 'string', 'max:255'],
+            'occupants.*.email' => ['nullable', 'email', 'max:255'],
+            'occupants.*.phone' => ['nullable', 'string', 'max:80'],
+            'occupants.*.relationship' => ['nullable', 'string', 'max:120'],
+            'occupants.*.id_number' => ['nullable', 'string', 'max:120'],
+            'occupants.*.notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $household = $this->editingId ? Household::findOrFail($this->editingId) : null;
@@ -67,18 +75,23 @@ class HouseholdDirectory extends Component
 
     public function edit(int $householdId): void
     {
-        $household = Household::with('users')->findOrFail($householdId);
+        $household = Household::with('occupants.user')->findOrFail($householdId);
 
         $this->editingId = $household->id;
         $this->property_id = $household->property_id;
         $this->household_name = $household->household_name;
         $this->payment_status = $household->payment_status;
         $this->primary_contact_id = $household->primary_contact_id;
-        $this->members = $household->users
-            ->map(fn (User $user): array => [
-                'user_id' => $user->id,
-                'relationship' => $user->pivot->relationship,
-                'is_primary' => (bool) $user->pivot->is_primary,
+        $this->occupants = $household->occupants
+            ->map(fn (Occupant $occupant): array => [
+                'id' => $occupant->id,
+                'user_id' => $occupant->user_id,
+                'name' => $occupant->name,
+                'email' => $occupant->email,
+                'phone' => $occupant->phone,
+                'relationship' => $occupant->relationship,
+                'id_number' => $occupant->id_number,
+                'notes' => $occupant->notes,
             ])
             ->values()
             ->all();
@@ -92,13 +105,23 @@ class HouseholdDirectory extends Component
 
     public function addMember(): void
     {
-        $this->members[] = ['user_id' => null, 'relationship' => null, 'is_primary' => false];
+        $this->addOccupant();
     }
 
     public function removeMember(int $index): void
     {
-        unset($this->members[$index]);
-        $this->members = array_values($this->members);
+        $this->removeOccupant($index);
+    }
+
+    public function addOccupant(): void
+    {
+        $this->occupants[] = $this->emptyOccupant();
+    }
+
+    public function removeOccupant(int $index): void
+    {
+        unset($this->occupants[$index]);
+        $this->occupants = array_values($this->occupants);
     }
 
     public function resetForm(): void
@@ -111,5 +134,20 @@ class HouseholdDirectory extends Component
         $this->payment_status = 'current';
         $this->primary_contact_id = null;
         $this->members = [['user_id' => null, 'relationship' => null, 'is_primary' => false]];
+        $this->occupants = [$this->emptyOccupant()];
+    }
+
+    private function emptyOccupant(): array
+    {
+        return [
+            'id' => null,
+            'user_id' => null,
+            'name' => '',
+            'email' => null,
+            'phone' => null,
+            'relationship' => null,
+            'id_number' => null,
+            'notes' => null,
+        ];
     }
 }

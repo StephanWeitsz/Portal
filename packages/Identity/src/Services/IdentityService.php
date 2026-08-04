@@ -2,7 +2,7 @@
 
 namespace Packages\Identity\Services;
 
-use App\Services\BaseService;
+use Packages\Core\Services\BaseService;
 use Packages\Identity\Contracts\IdentityServiceContract;
 
 class IdentityService extends BaseService implements IdentityServiceContract

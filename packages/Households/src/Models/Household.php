@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Packages\Audit\Concerns\LogsAuditActivity;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Packages\Occupancy\Models\Occupant;
 use Packages\Properties\Models\Property;
 
 #[Fillable(['property_id', 'household_name', 'payment_status', 'primary_contact_id'])]
@@ -35,5 +37,10 @@ class Household extends Model
         return $this->belongsToMany(User::class)
             ->withPivot(['relationship', 'is_primary'])
             ->withTimestamps();
+    }
+
+    public function occupants(): HasMany
+    {
+        return $this->hasMany(Occupant::class);
     }
 }

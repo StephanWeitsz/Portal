@@ -2,7 +2,7 @@
 
 namespace Packages\Posts\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class PostsData extends DataTransferObject
 {

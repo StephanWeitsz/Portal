@@ -2,12 +2,14 @@
 
 namespace Packages\Occupancy\Services;
 
-use App\Services\BaseService;
-use App\Services\ServiceResult;
+use Packages\Core\Services\BaseService;
+use Packages\Core\Services\ServiceResult;
+use Packages\Households\Models\Household;
 use Packages\Occupancy\Contracts\OccupancyServiceContract;
 use Packages\Occupancy\DTOs\OccupancyData;
 use Packages\Occupancy\Events\OccupancyEvent;
 use Packages\Occupancy\Models\Occupancy;
+use Packages\Properties\Models\Property;
 
 class OccupancyService extends BaseService implements OccupancyServiceContract
 {
@@ -19,10 +21,21 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
     public function create(OccupancyData $data): ServiceResult
     {
         $occupancy = Occupancy::create($this->attributes($data));
+        $this->ensureHouseholdExistsForProperty($occupancy);
 
         OccupancyEvent::dispatch($occupancy->id, 'created', $occupancy->property_id);
 
-        return $this->result($occupancy->load('resident', 'property'), 'Occupancy recorded.');
+        return $this->result($occupancy->load('occupant.user', 'resident', 'property'), 'Occupancy recorded.');
+    }
+
+    public function update(Occupancy $occupancy, OccupancyData $data): ServiceResult
+    {
+        $occupancy->update($this->attributes($data));
+        $this->ensureHouseholdExistsForProperty($occupancy);
+
+        OccupancyEvent::dispatch($occupancy->id, 'updated', $occupancy->property_id);
+
+        return $this->result($occupancy->refresh()->load('occupant.user', 'resident', 'property'), 'Occupancy updated.');
     }
 
     public function end(Occupancy $occupancy, ?string $endDate = null): ServiceResult
@@ -34,11 +47,24 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
         return $this->result($occupancy->refresh()->load('resident', 'property'), 'Occupancy ended.');
     }
 
+    public function delete(Occupancy $occupancy): ServiceResult
+    {
+        $propertyId = $occupancy->property_id;
+        $occupancyId = $occupancy->id;
+
+        $occupancy->delete();
+
+        OccupancyEvent::dispatch($occupancyId, 'deleted', $propertyId);
+
+        return $this->result(message: 'Occupancy deleted.');
+    }
+
     public function historyForProperty(int $propertyId): ServiceResult
     {
         return $this->result(
             Occupancy::query()
                 ->with('resident')
+                ->with('occupant.user')
                 ->where('property_id', $propertyId)
                 ->orderByDesc('start_date')
                 ->get(),
@@ -49,7 +75,8 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
     {
         return $this->result(
             Occupancy::query()
-                ->with(['resident', 'property'])
+                ->with(['occupant.user', 'resident', 'property'])
+                ->latest('end_date')
                 ->orderByDesc('start_date')
                 ->get(),
         );
@@ -58,11 +85,41 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
     private function attributes(OccupancyData $data): array
     {
         return [
+            'occupant_id' => $data->occupant_id,
             'resident_id' => $data->resident_id,
             'property_id' => $data->property_id,
             'start_date' => $data->start_date,
             'end_date' => $data->end_date,
             'status' => $data->status,
         ];
+    }
+
+    private function ensureHouseholdExistsForProperty(Occupancy $occupancy): void
+    {
+        if (! $occupancy->property_id) {
+            return;
+        }
+
+        if (Household::query()->where('property_id', $occupancy->property_id)->exists()) {
+            return;
+        }
+
+        $property = Property::query()->find($occupancy->property_id);
+
+        Household::query()->create([
+            'property_id' => $occupancy->property_id,
+            'household_name' => $this->householdName($property),
+            'payment_status' => 'current',
+            'primary_contact_id' => null,
+        ]);
+    }
+
+    private function householdName(?Property $property): string
+    {
+        if (! $property) {
+            return 'Property Household';
+        }
+
+        return trim("{$property->property_number} {$property->street} Household");
     }
 }

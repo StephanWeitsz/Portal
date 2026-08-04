@@ -2,7 +2,7 @@
 
 namespace Packages\Compliance\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class CompliancePolicy extends ModulePolicy
 {

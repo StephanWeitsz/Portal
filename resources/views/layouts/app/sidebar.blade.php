@@ -29,11 +29,27 @@
                         </flux:sidebar.item>
                     @endcan
 
+                    @can('occupancy.view')
+                        <flux:sidebar.item icon="users" :href="route('occupancy.index')" :current="request()->routeIs('occupancy.*')" wire:navigate>
+                            {{ __('Occupancy') }}
+                        </flux:sidebar.item>
+                    @endcan
+
+                    @can('ownerships.view')
+                        <flux:sidebar.item icon="home-modern" :href="route('ownerships.index')" :current="request()->routeIs('ownerships.*')" wire:navigate>
+                            {{ __('Ownerships') }}
+                        </flux:sidebar.item>
+                    @endcan
+
                     @can('events.view')
                         <flux:sidebar.item icon="calendar-days" :href="route('events.index')" :current="request()->routeIs('events.*')" wire:navigate>
                             {{ __('Events') }}
                         </flux:sidebar.item>
                     @endcan
+
+                    <flux:sidebar.item icon="shopping-bag" :href="route('marketplace.index')" :current="request()->routeIs('marketplace.*')" wire:navigate>
+                        {{ __('Marketplace') }}
+                    </flux:sidebar.item>
 
                     @can('rules.view')
                         <flux:sidebar.item icon="book-open-text" :href="route('rules.index')" :current="request()->routeIs('rules.*')" wire:navigate>
@@ -41,12 +57,37 @@
                         </flux:sidebar.item>
                     @endcan
 
-                    @hasanyrole('super-admin|hoa-admin|managing-agent')
-                        <flux:sidebar.item icon="shield-check" :href="route('admin.dashboard')" :current="request()->routeIs('admin.*')" wire:navigate>
-                            {{ __('Admin') }}
-                        </flux:sidebar.item>
-                    @endhasanyrole
                 </flux:sidebar.group>
+
+                @hasanyrole('super-admin|hoa-admin|managing-agent')
+                    <flux:sidebar.group :heading="__('Admin')" class="grid">
+                        @foreach ([
+                            ['route' => 'admin.dashboard', 'pattern' => 'admin.dashboard', 'icon' => 'shield-check', 'label' => __('Overview')],
+                            ['route' => 'admin.users.index', 'pattern' => 'admin.users.*', 'icon' => 'users', 'label' => __('Users')],
+                            ['route' => 'admin.roles.index', 'pattern' => 'admin.roles.*', 'icon' => 'shield-check', 'label' => __('RBAC')],
+                            ['route' => 'admin.properties.index', 'pattern' => 'admin.properties.*', 'icon' => 'home', 'label' => __('Properties')],
+                            ['route' => 'admin.households.index', 'pattern' => 'admin.households.*', 'icon' => 'users', 'label' => __('Households')],
+                            ['route' => 'admin.occupancy.index', 'pattern' => 'admin.occupancy.*', 'icon' => 'users', 'label' => __('Occupancy')],
+                            ['route' => 'admin.ownerships.index', 'pattern' => 'admin.ownerships.*', 'icon' => 'home-modern', 'label' => __('Ownerships')],
+                            ['route' => 'admin.vehicles.index', 'pattern' => 'admin.vehicles.*', 'icon' => 'truck', 'label' => __('Vehicles')],
+                            ['route' => 'admin.posts.index', 'pattern' => 'admin.posts.*', 'icon' => 'queue-list', 'label' => __('Posts')],
+                            ['route' => 'admin.communications.index', 'pattern' => 'admin.communications.*', 'icon' => 'queue-list', 'label' => __('Communication')],
+                            ['route' => 'admin.rules.index', 'pattern' => 'admin.rules.*', 'icon' => 'book-open-text', 'label' => __('HOA rules')],
+                            ['route' => 'admin.audit.index', 'pattern' => 'admin.audit.*', 'icon' => 'queue-list', 'label' => __('Audit')],
+                        ] as $adminItem)
+                            @if (Route::has($adminItem['route']))
+                                <flux:sidebar.item
+                                    :icon="$adminItem['icon']"
+                                    :href="route($adminItem['route'])"
+                                    :current="request()->routeIs($adminItem['pattern'])"
+                                    wire:navigate
+                                >
+                                    {{ $adminItem['label'] }}
+                                </flux:sidebar.item>
+                            @endif
+                        @endforeach
+                    </flux:sidebar.group>
+                @endhasanyrole
             </flux:sidebar.nav>
 
             <flux:spacer />

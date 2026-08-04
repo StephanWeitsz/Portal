@@ -2,7 +2,7 @@
 
 namespace Packages\Ownerships\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessOwnershipsJob extends ModuleJob
 {

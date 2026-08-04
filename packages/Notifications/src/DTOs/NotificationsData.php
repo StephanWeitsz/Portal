@@ -2,7 +2,7 @@
 
 namespace Packages\Notifications\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class NotificationsData extends DataTransferObject
 {

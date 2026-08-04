@@ -2,7 +2,7 @@
 
 namespace Packages\Marketplace\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Marketplace\Contracts\MarketplaceServiceContract;
 use Packages\Marketplace\Services\MarketplaceService;
 

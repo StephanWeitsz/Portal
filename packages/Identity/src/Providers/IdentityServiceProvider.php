@@ -2,7 +2,7 @@
 
 namespace Packages\Identity\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Identity\Contracts\IdentityServiceContract;
 use Packages\Identity\Services\IdentityService;
 

@@ -2,7 +2,7 @@
 
 namespace Packages\Properties\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessPropertiesJob extends ModuleJob
 {

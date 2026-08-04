@@ -6,7 +6,6 @@ use Illuminate\Support\ServiceProvider;
 use Packages\Audit\Providers\AuditServiceProvider;
 use Packages\Committee\Providers\CommitteeServiceProvider;
 use Packages\Compliance\Providers\ComplianceServiceProvider;
-use Packages\Core\Providers\CoreServiceProvider;
 use Packages\Documents\Providers\DocumentsServiceProvider;
 use Packages\Events\Providers\EventsServiceProvider;
 use Packages\Finance\Providers\FinanceServiceProvider;
@@ -28,7 +27,6 @@ class ModuleServiceProvider extends ServiceProvider
 {
     /** @var array<class-string<ServiceProvider>> */
     private array $moduleProviders = [
-        CoreServiceProvider::class,
         IdentityServiceProvider::class,
         HouseholdsServiceProvider::class,
         PropertiesServiceProvider::class,

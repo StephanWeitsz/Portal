@@ -2,7 +2,7 @@
 
 namespace Packages\Ownerships\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class OwnershipsEvent extends DomainEvent
 {

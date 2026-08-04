@@ -2,7 +2,7 @@
 
 namespace Packages\Incidents\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Incidents\Contracts\IncidentsServiceContract;
 use Packages\Incidents\Services\IncidentsService;
 

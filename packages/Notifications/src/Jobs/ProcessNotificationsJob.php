@@ -2,7 +2,7 @@
 
 namespace Packages\Notifications\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessNotificationsJob extends ModuleJob
 {

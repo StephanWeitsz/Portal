@@ -57,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         foreach (config('rbac.permissions', []) as $permission) {
-            Gate::define($permission, fn ($user): bool => method_exists($user, 'can') && $user->can($permission));
+            Gate::define($permission, fn ($user): bool => method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo($permission));
         }
     }
 }

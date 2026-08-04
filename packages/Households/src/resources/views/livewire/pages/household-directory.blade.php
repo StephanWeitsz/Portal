@@ -57,33 +57,55 @@
 
         <div class="space-y-3">
             <div class="flex items-center justify-between gap-3">
-                <div class="text-sm font-semibold">{{ __('Members') }}</div>
-                <button type="button" wire:click="addMember" class="rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700">{{ __('Add member') }}</button>
+                <div class="text-sm font-semibold">{{ __('Occupants') }}</div>
+                <button type="button" wire:click="addOccupant" class="rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700">{{ __('Add occupant') }}</button>
             </div>
             <div class="space-y-3">
-                @foreach ($members as $index => $member)
-                    <div class="grid gap-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800 md:grid-cols-[minmax(0,1fr)_minmax(160px,240px)_auto_auto]">
+                @foreach ($occupants as $index => $occupant)
+                    <div class="grid gap-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800 md:grid-cols-2 xl:grid-cols-4">
+                        <input type="hidden" wire:model="occupants.{{ $index }}.id">
                         <label class="block text-sm font-medium">
-                            {{ __('Resident') }}
-                            <select wire:model="members.{{ $index }}.user_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
-                                <option value="">{{ __('Select resident') }}</option>
+                            {{ __('Linked user') }}
+                            <select wire:model="occupants.{{ $index }}.user_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                                <option value="">{{ __('No portal account') }}</option>
                                 @foreach ($users as $user)
                                     <option value="{{ $user->id }}">{{ $user->name }} - {{ $user->email }}</option>
                                 @endforeach
                             </select>
-                            @error('members.'.$index.'.user_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                            @error('occupants.'.$index.'.user_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                        </label>
+                        <label class="block text-sm font-medium">
+                            {{ __('Name') }}
+                            <input wire:model="occupants.{{ $index }}.name" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                            @error('occupants.'.$index.'.name') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                         </label>
                         <label class="block text-sm font-medium">
                             {{ __('Relationship') }}
-                            <input wire:model="members.{{ $index }}.relationship" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
-                            @error('members.'.$index.'.relationship') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                            <input wire:model="occupants.{{ $index }}.relationship" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                            @error('occupants.'.$index.'.relationship') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                         </label>
-                        <label class="flex items-end gap-2 text-sm">
-                            <input type="checkbox" wire:model="members.{{ $index }}.is_primary" class="mb-3 rounded border-neutral-300">
-                            <span class="pb-2">{{ __('Primary') }}</span>
+                        <label class="block text-sm font-medium">
+                            {{ __('Email') }}
+                            <input type="email" wire:model="occupants.{{ $index }}.email" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                            @error('occupants.'.$index.'.email') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                        </label>
+                        <label class="block text-sm font-medium">
+                            {{ __('Phone') }}
+                            <input wire:model="occupants.{{ $index }}.phone" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                            @error('occupants.'.$index.'.phone') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                        </label>
+                        <label class="block text-sm font-medium">
+                            {{ __('ID number') }}
+                            <input wire:model="occupants.{{ $index }}.id_number" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                            @error('occupants.'.$index.'.id_number') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                        </label>
+                        <label class="block text-sm font-medium">
+                            {{ __('Notes') }}
+                            <input wire:model="occupants.{{ $index }}.notes" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                            @error('occupants.'.$index.'.notes') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                         </label>
                         <div class="flex items-end">
-                            <button type="button" wire:click="removeMember({{ $index }})" class="rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950">{{ __('Remove') }}</button>
+                            <button type="button" wire:click="removeOccupant({{ $index }})" class="rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950">{{ __('Remove') }}</button>
                         </div>
                     </div>
                 @endforeach
@@ -103,7 +125,7 @@
                     <th class="px-4 py-3">{{ __('Property') }}</th>
                     <th class="px-4 py-3">{{ __('Payment') }}</th>
                     <th class="px-4 py-3">{{ __('Primary contact') }}</th>
-                    <th class="px-4 py-3">{{ __('Members') }}</th>
+                    <th class="px-4 py-3">{{ __('Occupants') }}</th>
                     <th class="px-4 py-3"></th>
                 </tr>
             </thead>
@@ -114,7 +136,7 @@
                         <td class="px-4 py-3">{{ $household->property?->property_number ?: __('None') }}</td>
                         <td class="px-4 py-3">{{ str($household->payment_status)->headline() }}</td>
                         <td class="px-4 py-3">{{ $household->primaryContact?->name ?? __('None') }}</td>
-                        <td class="px-4 py-3">{{ $household->users->pluck('name')->join(', ') ?: __('None') }}</td>
+                        <td class="px-4 py-3">{{ $household->occupants->map(fn ($occupant) => $occupant->displayName())->join(', ') ?: __('None') }}</td>
                         <td class="px-4 py-3 text-right">
                             <button type="button" wire:click="edit({{ $household->id }})" class="text-sm text-blue-600">{{ __('Edit') }}</button>
                             <button type="button" wire:click="delete({{ $household->id }})" wire:confirm="{{ __('Delete this household?') }}" class="ml-3 text-sm text-red-600">{{ __('Delete') }}</button>

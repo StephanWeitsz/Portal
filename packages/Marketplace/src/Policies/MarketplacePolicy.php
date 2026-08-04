@@ -2,8 +2,6 @@
 
 namespace Packages\Marketplace\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
-class MarketplacePolicy extends ModulePolicy
-{
-}
+class MarketplacePolicy extends ModulePolicy {}

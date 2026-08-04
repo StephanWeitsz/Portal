@@ -2,7 +2,7 @@
 
 namespace Packages\Documents\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class DocumentsEvent extends DomainEvent
 {

@@ -9,6 +9,8 @@ use Illuminate\Contracts\View\View;
 use Packages\Households\Models\Household;
 use Packages\Properties\Models\Property;
 use Packages\Queries\Models\QueryTicket;
+use Packages\Vehicles\Models\VehicleTagApplication;
+use Packages\Vehicles\States\Pending;
 use Spatie\Permission\Models\Role;
 
 class DashboardController extends Controller
@@ -23,6 +25,7 @@ class DashboardController extends Controller
             'postsCount' => CommunityPost::count(),
             'publicPostsCount' => CommunityPost::where('visibility', 'public')->count(),
             'queriesCount' => QueryTicket::count(),
+            'vehiclesPendingCount' => VehicleTagApplication::where('state', Pending::$name)->count(),
         ]);
     }
 }

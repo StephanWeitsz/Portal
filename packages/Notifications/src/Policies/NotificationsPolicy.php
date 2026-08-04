@@ -2,7 +2,7 @@
 
 namespace Packages\Notifications\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class NotificationsPolicy extends ModulePolicy
 {

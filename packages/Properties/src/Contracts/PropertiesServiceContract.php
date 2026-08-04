@@ -2,7 +2,7 @@
 
 namespace Packages\Properties\Contracts;
 
-use App\Services\ServiceResult;
+use Packages\Core\Services\ServiceResult;
 use Packages\Properties\DTOs\PropertiesData;
 use Packages\Properties\Models\Property;
 

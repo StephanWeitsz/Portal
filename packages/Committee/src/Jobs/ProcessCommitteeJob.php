@@ -2,7 +2,7 @@
 
 namespace Packages\Committee\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessCommitteeJob extends ModuleJob
 {

@@ -1,6 +1,6 @@
 <x-layouts::app :title="$household->exists ? __('Edit household') : __('Add household')">
     @php($heading = $household->exists ? __('Edit household') : __('Add household'))
-    @php($subheading = __('Create the initial household and attach family or resident members.'))
+    @php($subheading = __('Maintain the household at a property and the people who live there.'))
     @include('admin.partials.header')
 
     <form method="POST" action="{{ $household->exists ? route('admin.households.update', $household) : route('admin.households.store') }}" class="max-w-4xl space-y-6">
@@ -13,14 +13,48 @@
         </div>
 
         <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
-            <div class="mb-3 font-medium">Household members</div>
-            <div class="grid gap-3 md:grid-cols-2">
-                @foreach($users as $user)
-                    @php($pivot = $household->users->firstWhere('id', $user->id)?->pivot)
-                    <div class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
-                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="members[{{ $loop->index }}][user_id]" value="{{ $user->id }}" @checked((bool) $pivot)> <span>{{ $user->name }} <span class="text-zinc-500">{{ $user->email }}</span></span></label>
-                        <input name="members[{{ $loop->index }}][relationship]" value="{{ old('members.'.$loop->index.'.relationship', $pivot?->relationship) }}" placeholder="Relationship" class="mt-2 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
-                        <label class="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" name="members[{{ $loop->index }}][is_primary]" value="1" @checked((bool) $pivot?->is_primary)> Primary member</label>
+            <div class="mb-3 font-medium">Occupants</div>
+            @php($occupantRows = old('occupants', $household->occupants->map(fn ($occupant) => [
+                'id' => $occupant->id,
+                'user_id' => $occupant->user_id,
+                'name' => $occupant->name,
+                'email' => $occupant->email,
+                'phone' => $occupant->phone,
+                'relationship' => $occupant->relationship,
+                'id_number' => $occupant->id_number,
+                'notes' => $occupant->notes,
+            ])->all()))
+            @php($occupantRows = collect($occupantRows)->concat(array_fill(0, max(1, 5 - count($occupantRows)), []))->values())
+            <div class="space-y-3">
+                @foreach($occupantRows as $index => $occupant)
+                    <div class="grid gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-700 md:grid-cols-2 xl:grid-cols-4">
+                        <input type="hidden" name="occupants[{{ $index }}][id]" value="{{ $occupant['id'] ?? '' }}">
+                        <label class="block text-sm font-medium">Linked user
+                            <select name="occupants[{{ $index }}][user_id]" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
+                                <option value="">No portal account</option>
+                                @foreach($users as $user)
+                                    <option value="{{ $user->id }}" @selected(($occupant['user_id'] ?? null) == $user->id)>{{ $user->name }} ({{ $user->email }})</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label class="block text-sm font-medium">Name
+                            <input name="occupants[{{ $index }}][name]" value="{{ $occupant['name'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
+                        </label>
+                        <label class="block text-sm font-medium">Relationship
+                            <input name="occupants[{{ $index }}][relationship]" value="{{ $occupant['relationship'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
+                        </label>
+                        <label class="block text-sm font-medium">Email
+                            <input type="email" name="occupants[{{ $index }}][email]" value="{{ $occupant['email'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
+                        </label>
+                        <label class="block text-sm font-medium">Phone
+                            <input name="occupants[{{ $index }}][phone]" value="{{ $occupant['phone'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
+                        </label>
+                        <label class="block text-sm font-medium">ID number
+                            <input name="occupants[{{ $index }}][id_number]" value="{{ $occupant['id_number'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
+                        </label>
+                        <label class="block text-sm font-medium md:col-span-2">Notes
+                            <input name="occupants[{{ $index }}][notes]" value="{{ $occupant['notes'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:bg-zinc-900">
+                        </label>
                     </div>
                 @endforeach
             </div>

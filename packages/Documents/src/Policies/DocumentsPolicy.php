@@ -2,7 +2,7 @@
 
 namespace Packages\Documents\Policies;
 
-use App\Policies\ModulePolicy;
+use Packages\Core\Policies\ModulePolicy;
 
 class DocumentsPolicy extends ModulePolicy
 {

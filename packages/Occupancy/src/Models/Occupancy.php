@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Packages\Properties\Models\Property;
 
-#[Fillable(['resident_id', 'property_id', 'start_date', 'end_date', 'status'])]
+#[Fillable(['occupant_id', 'resident_id', 'property_id', 'start_date', 'end_date', 'status'])]
 class Occupancy extends Model
 {
     use HasFactory;
@@ -25,6 +25,11 @@ class Occupancy extends Model
     public function resident(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resident_id');
+    }
+
+    public function occupant(): BelongsTo
+    {
+        return $this->belongsTo(Occupant::class);
     }
 
     public function property(): BelongsTo

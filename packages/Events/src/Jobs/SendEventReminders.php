@@ -2,7 +2,7 @@
 
 namespace Packages\Events\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 use Illuminate\Support\Facades\Notification;
 use Packages\Events\Models\CommunityEventReminder;
 use Packages\Events\Models\CommunityEventRsvp;

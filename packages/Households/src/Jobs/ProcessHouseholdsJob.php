@@ -2,7 +2,7 @@
 
 namespace Packages\Households\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessHouseholdsJob extends ModuleJob
 {

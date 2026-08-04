@@ -2,7 +2,7 @@
 
 namespace Packages\Identity\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessIdentityJob extends ModuleJob
 {

@@ -1,4 +1,3 @@
-<x-layouts::app :title="__('Queries')">
     <div class="space-y-6">
         <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
@@ -186,5 +185,4 @@
                 @endif
             </div>
         </div>
-    </div>
-</x-layouts::app>
+</div>

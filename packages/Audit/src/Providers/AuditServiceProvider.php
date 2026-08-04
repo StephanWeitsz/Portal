@@ -2,7 +2,7 @@
 
 namespace Packages\Audit\Providers;
 
-use App\Support\AbstractModuleServiceProvider;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Audit\Contracts\AuditServiceContract;
 use Packages\Audit\Services\AuditService;
 

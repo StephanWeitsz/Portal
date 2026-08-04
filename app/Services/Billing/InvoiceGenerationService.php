@@ -20,6 +20,10 @@ class InvoiceGenerationService
             ->orderBy('id')
             ->chunkById(100, function ($accounts) use ($cycle, &$created) {
                 foreach ($accounts as $account) {
+                    if ($cycle !== null && $account->invoices()->where('billing_cycle_id', $cycle->id)->exists()) {
+                        continue;
+                    }
+
                     $charges = $account->charges()->where('billing_cycle_id', $cycle->id)->where('status', 'open')->get();
 
                     if ($charges->isEmpty()) {

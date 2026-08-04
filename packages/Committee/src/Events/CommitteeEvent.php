@@ -2,7 +2,7 @@
 
 namespace Packages\Committee\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class CommitteeEvent extends DomainEvent
 {

@@ -2,7 +2,7 @@
 
 namespace Packages\Compliance\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessComplianceJob extends ModuleJob
 {

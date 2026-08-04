@@ -2,7 +2,7 @@
 
 namespace Packages\Finance\Jobs;
 
-use App\Jobs\ModuleJob;
+use Packages\Core\Jobs\ModuleJob;
 
 class ProcessFinanceJob extends ModuleJob
 {

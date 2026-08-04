@@ -2,7 +2,7 @@
 
 namespace Packages\Pwa\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class PwaEvent extends DomainEvent
 {

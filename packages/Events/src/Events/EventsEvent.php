@@ -2,7 +2,7 @@
 
 namespace Packages\Events\Events;
 
-use App\Events\DomainEvent;
+use Packages\Core\Events\DomainEvent;
 
 class EventsEvent extends DomainEvent
 {

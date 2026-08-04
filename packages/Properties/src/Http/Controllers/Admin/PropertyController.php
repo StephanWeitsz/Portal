@@ -10,9 +10,27 @@ use Packages\Properties\Models\Property;
 
 class PropertyController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('properties::admin.properties.index', ['properties' => Property::query()->latest()->paginate(20)]);
+        $search = trim((string) $request->query('search', ''));
+
+        $properties = Property::query()
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('property_number', 'like', "%{$search}%")
+                        ->orWhere('street', 'like', "%{$search}%")
+                        ->orWhere('section', 'like', "%{$search}%")
+                        ->orWhere('status', 'like', "%{$search}%");
+                });
+            })
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('properties::admin.properties.index', [
+            'properties' => $properties,
+            'search' => $search,
+        ]);
     }
 
     public function create(): View

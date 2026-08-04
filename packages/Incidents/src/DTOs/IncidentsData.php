@@ -2,7 +2,7 @@
 
 namespace Packages\Incidents\DTOs;
 
-use App\DTOs\DataTransferObject;
+use Packages\Core\DTOs\DataTransferObject;
 
 readonly class IncidentsData extends DataTransferObject
 {

@@ -1,0 +1,227 @@
+<?php
+
+namespace Packages\Finance\Livewire\Pages;
+
+use App\Models\BillingAccount;
+use App\Models\BillingCharge;
+use App\Models\BillingPayment;
+use App\Models\BillingStatement;
+use App\Models\PaymentImport;
+use App\Models\PaymentMethod;
+use App\Models\RecurringPayment;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Packages\Finance\Contracts\FinanceServiceContract;
+use Packages\Finance\DTOs\BillingPaymentData;
+use Packages\Finance\DTOs\EftImportData;
+use Packages\Finance\DTOs\LedgerEntryData;
+use Packages\Finance\DTOs\LevyRunData;
+use Packages\Finance\DTOs\RecurringPaymentData;
+use Packages\Finance\DTOs\StatementRunData;
+use Packages\Finance\Models\LedgerEntry;
+use Packages\Properties\Models\Property;
+
+#[Title('Financials')]
+class ManageFinancials extends Component
+{
+    public string $tab = 'ledger';
+
+    public ?int $ledgerPropertyId = null;
+
+    public string $ledgerType = 'adjustment';
+
+    public string $ledgerDirection = 'debit';
+
+    public string $ledgerAmount = '';
+
+    public ?string $ledgerEffectiveDate = null;
+
+    public string $ledgerDescription = '';
+
+    public string $levyPeriodStart = '';
+
+    public string $levyPeriodEnd = '';
+
+    public string $levyDueDate = '';
+
+    public string $levyAmount = '';
+
+    public string $statementPeriodStart = '';
+
+    public string $statementPeriodEnd = '';
+
+    public ?int $paymentBillingAccountId = null;
+
+    public string $paymentAmount = '';
+
+    public string $paymentDate = '';
+
+    public string $paymentReference = '';
+
+    public string $paymentMethod = 'eft';
+
+    public ?int $recurringUserId = null;
+
+    public ?int $recurringPaymentMethodId = null;
+
+    public string $recurringAmount = '';
+
+    public string $recurringFrequency = 'monthly';
+
+    public string $recurringStartsOn = '';
+
+    public string $recurringNextRunOn = '';
+
+    public string $eftDisk = 'local';
+
+    public string $eftPath = '';
+
+    public function mount(): void
+    {
+        $today = Carbon::today();
+        $this->levyPeriodStart = $today->copy()->startOfMonth()->toDateString();
+        $this->levyPeriodEnd = $today->copy()->endOfMonth()->toDateString();
+        $this->levyDueDate = $today->copy()->endOfMonth()->addDays(7)->toDateString();
+        $this->statementPeriodStart = $this->levyPeriodStart;
+        $this->statementPeriodEnd = $this->levyPeriodEnd;
+        $this->ledgerEffectiveDate = $today->toDateString();
+        $this->paymentDate = $today->toDateString();
+        $this->recurringStartsOn = $today->toDateString();
+        $this->recurringNextRunOn = $today->toDateString();
+        $this->tab = request('tab', $this->tab);
+    }
+
+    public function postLedgerEntry(FinanceServiceContract $finance): void
+    {
+        $data = $this->validate([
+            'ledgerPropertyId' => ['required', 'integer', 'exists:properties,id'],
+            'ledgerType' => ['required', 'in:levy,payment,penalty,credit,adjustment'],
+            'ledgerDirection' => ['required', 'in:debit,credit'],
+            'ledgerAmount' => ['required', 'numeric', 'min:0.01'],
+            'ledgerEffectiveDate' => ['nullable', 'date'],
+            'ledgerDescription' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $finance->postLedgerEntry(new LedgerEntryData(
+            propertyId: (int) $data['ledgerPropertyId'],
+            amount: $data['ledgerAmount'],
+            entryType: $data['ledgerType'],
+            direction: $data['ledgerDirection'],
+            effectiveDate: $data['ledgerEffectiveDate'],
+            description: $data['ledgerDescription'] ?: null,
+        ));
+
+        $this->reset(['ledgerAmount', 'ledgerDescription']);
+        session()->flash('status', 'Ledger entry posted.');
+    }
+
+    public function runLevies(FinanceServiceContract $finance): void
+    {
+        $data = $this->validate([
+            'levyPeriodStart' => ['required', 'date'],
+            'levyPeriodEnd' => ['required', 'date', 'after_or_equal:levyPeriodStart'],
+            'levyDueDate' => ['required', 'date', 'after_or_equal:levyPeriodStart'],
+            'levyAmount' => ['nullable', 'numeric', 'min:0.01'],
+        ]);
+
+        $result = $finance->runMonthlyLevies(new LevyRunData(
+            periodStart: $data['levyPeriodStart'],
+            periodEnd: $data['levyPeriodEnd'],
+            dueDate: $data['levyDueDate'],
+            defaultLevyAmount: $data['levyAmount'] === '' ? null : (float) $data['levyAmount'],
+        ));
+
+        session()->flash('status', "{$result['charges']} levy charges and {$result['invoices']} invoices generated.");
+    }
+
+    public function generateStatements(FinanceServiceContract $finance): void
+    {
+        $data = $this->validate([
+            'statementPeriodStart' => ['required', 'date'],
+            'statementPeriodEnd' => ['required', 'date', 'after_or_equal:statementPeriodStart'],
+        ]);
+
+        $created = $finance->generateStatements(new StatementRunData($data['statementPeriodStart'], $data['statementPeriodEnd'], false));
+
+        session()->flash('status', "{$created} statements generated.");
+    }
+
+    public function recordPayment(FinanceServiceContract $finance): void
+    {
+        $data = $this->validate([
+            'paymentBillingAccountId' => ['required', 'integer', 'exists:billing_accounts,id'],
+            'paymentAmount' => ['required', 'numeric', 'min:0.01'],
+            'paymentDate' => ['required', 'date'],
+            'paymentReference' => ['nullable', 'string', 'max:120'],
+            'paymentMethod' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $finance->recordBillingPayment(new BillingPaymentData(
+            billingAccountId: (int) $data['paymentBillingAccountId'],
+            amount: $data['paymentAmount'],
+            paymentDate: $data['paymentDate'],
+            reference: $data['paymentReference'] ?: null,
+            method: $data['paymentMethod'] ?: null,
+        ));
+
+        $this->reset(['paymentAmount', 'paymentReference']);
+        session()->flash('status', 'Payment recorded and allocated.');
+    }
+
+    public function createRecurringPayment(FinanceServiceContract $finance): void
+    {
+        $data = $this->validate([
+            'recurringUserId' => ['required', 'integer', 'exists:users,id'],
+            'recurringPaymentMethodId' => ['required', 'integer', 'exists:payment_methods,id'],
+            'recurringAmount' => ['required', 'numeric', 'min:0.01'],
+            'recurringFrequency' => ['required', 'in:weekly,monthly,quarterly,annually,yearly'],
+            'recurringStartsOn' => ['required', 'date'],
+            'recurringNextRunOn' => ['required', 'date'],
+        ]);
+
+        $finance->createRecurringPayment(new RecurringPaymentData(
+            userId: (int) $data['recurringUserId'],
+            paymentMethodId: (int) $data['recurringPaymentMethodId'],
+            amount: $data['recurringAmount'],
+            frequency: $data['recurringFrequency'],
+            startsOn: $data['recurringStartsOn'],
+            nextRunOn: $data['recurringNextRunOn'],
+        ));
+
+        $this->reset(['recurringAmount']);
+        session()->flash('status', 'Recurring payment created.');
+    }
+
+    public function createEftImport(FinanceServiceContract $finance): void
+    {
+        $data = $this->validate([
+            'eftDisk' => ['required', 'string', 'max:80'],
+            'eftPath' => ['required', 'string', 'max:255'],
+        ]);
+
+        $finance->createEftImport(new EftImportData((int) auth()->id(), $data['eftDisk'], $data['eftPath']));
+
+        $this->reset(['eftPath']);
+        session()->flash('status', 'EFT import queued.');
+    }
+
+    public function render(FinanceServiceContract $finance): View
+    {
+        return view('finance::livewire.pages.manage-financials', [
+            'summary' => $finance->summary(),
+            'properties' => Property::query()->orderBy('property_number')->limit(200)->get(),
+            'billingAccounts' => BillingAccount::query()->active()->orderBy('account_number')->limit(200)->get(),
+            'users' => User::query()->orderBy('name')->limit(200)->get(),
+            'paymentMethods' => PaymentMethod::query()->with('user')->latest()->limit(200)->get(),
+            'ledgerEntries' => LedgerEntry::query()->with(['transaction', 'property'])->latest('effective_date')->latest('id')->limit(15)->get(),
+            'charges' => BillingCharge::query()->with('account')->latest('charge_date')->limit(15)->get(),
+            'statements' => BillingStatement::query()->with('account')->latest('period_end')->limit(15)->get(),
+            'payments' => BillingPayment::query()->with('account')->latest('payment_date')->limit(15)->get(),
+            'recurringPayments' => RecurringPayment::query()->with(['user', 'paymentMethod'])->latest()->limit(15)->get(),
+            'imports' => PaymentImport::query()->latest()->limit(15)->get(),
+        ]);
+    }
+}
