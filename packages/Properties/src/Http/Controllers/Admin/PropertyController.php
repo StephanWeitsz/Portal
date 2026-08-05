@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Packages\Properties\Contracts\PropertiesServiceContract;
+use Packages\Properties\DTOs\PropertiesData;
 use Packages\Properties\Models\Property;
+use Packages\Properties\Requests\PropertiesRequest;
 
 class PropertyController extends Controller
 {
@@ -38,11 +41,11 @@ class PropertyController extends Controller
         return view('properties::admin.properties.form', ['property' => new Property()]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(PropertiesRequest $request, PropertiesServiceContract $properties): RedirectResponse
     {
-        Property::create($this->validated($request));
+        $result = $properties->create(PropertiesData::fromArray($request->validated()));
 
-        return redirect()->route('admin.properties.index')->with('status', 'Property created.');
+        return redirect()->route('admin.properties.index')->with('status', $result->message);
     }
 
     public function edit(Property $property): View
@@ -50,11 +53,11 @@ class PropertyController extends Controller
         return view('properties::admin.properties.form', compact('property'));
     }
 
-    public function update(Request $request, Property $property): RedirectResponse
+    public function update(PropertiesRequest $request, Property $property, PropertiesServiceContract $properties): RedirectResponse
     {
-        $property->update($this->validated($request, $property));
+        $result = $properties->update($property, PropertiesData::fromArray($request->validated()));
 
-        return redirect()->route('admin.properties.index')->with('status', 'Property updated.');
+        return redirect()->route('admin.properties.index')->with('status', $result->message);
     }
 
     public function destroy(Property $property): RedirectResponse
@@ -62,15 +65,5 @@ class PropertyController extends Controller
         $property->delete();
 
         return redirect()->route('admin.properties.index')->with('status', 'Property deleted.');
-    }
-
-    private function validated(Request $request, ?Property $property = null): array
-    {
-        return $request->validate([
-            'property_number' => ['required', 'string', 'max:255', 'unique:properties,property_number,'.($property?->id ?? 'NULL')],
-            'street' => ['required', 'string', 'max:255'],
-            'section' => ['nullable', 'string', 'max:255'],
-            'status' => ['required', 'string', 'max:255'],
-        ]);
     }
 }

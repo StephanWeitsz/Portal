@@ -10,6 +10,8 @@
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <directory>packages/Households/tests/Feature</directory>
+            <directory>packages/Properties/tests/Feature</directory>
             <directory>packages/Vehicles/tests/Feature</directory>
         </testsuite>
     </testsuites>

@@ -37,7 +37,7 @@
             <label class="block text-sm font-medium">
                 {{ __('Status') }}
                 <select wire:model="status" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
-                    @foreach (['active', 'occupied', 'vacant', 'inactive'] as $option)
+                    @foreach (['active', 'occupied', 'owned', 'vacant', 'inactive'] as $option)
                         <option value="{{ $option }}">{{ str($option)->headline() }}</option>
                     @endforeach
                 </select>

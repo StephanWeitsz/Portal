@@ -13,7 +13,7 @@ use Packages\Ownerships\Models\Ownership;
 #[Fillable(['property_number', 'street', 'section', 'status'])]
 class Property extends Model
 {
-    protected string $auditLogName = 'ownership';
+    protected string $auditLogName = 'properties';
 
     protected array $auditLogAttributes = ['property_number', 'street', 'section', 'status'];
 

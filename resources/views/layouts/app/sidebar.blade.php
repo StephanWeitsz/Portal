@@ -16,10 +16,9 @@
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
 
-                    {{-- message-square --}}
-                    @can('queries.view')
-                        <flux:sidebar.item icon="queue-list" :href="route('queries.index')" :current="request()->routeIs('queries.*')" wire:navigate>
-                            {{ __('Queries') }}
+                    @can('occupancy.view')
+                        <flux:sidebar.item icon="users" :href="route('occupancy.index')" :current="request()->routeIs('occupancy.*')" wire:navigate>
+                            {{ __('Occupancy') }}
                         </flux:sidebar.item>
                     @endcan
 
@@ -29,15 +28,18 @@
                         </flux:sidebar.item>
                     @endcan
 
-                    @can('occupancy.view')
-                        <flux:sidebar.item icon="users" :href="route('occupancy.index')" :current="request()->routeIs('occupancy.*')" wire:navigate>
-                            {{ __('Occupancy') }}
-                        </flux:sidebar.item>
-                    @endcan
-
+                    {{--
                     @can('ownerships.view')
                         <flux:sidebar.item icon="home-modern" :href="route('ownerships.index')" :current="request()->routeIs('ownerships.*')" wire:navigate>
                             {{ __('Ownerships') }}
+                        </flux:sidebar.item>
+                    @endcan
+                    --}}
+
+                    {{-- message-square --}}
+                    @can('queries.view')
+                        <flux:sidebar.item icon="queue-list" :href="route('queries.index')" :current="request()->routeIs('queries.*')" wire:navigate>
+                            {{ __('Queries') }}
                         </flux:sidebar.item>
                     @endcan
 
@@ -90,6 +92,7 @@
                 @endhasanyrole
             </flux:sidebar.nav>
 
+            {{--
             <flux:spacer />
 
             <flux:sidebar.nav>
@@ -101,6 +104,9 @@
                     {{ __('Documentation') }}
                 </flux:sidebar.item>
             </flux:sidebar.nav>
+            --}}
+
+            <flux:spacer />
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>

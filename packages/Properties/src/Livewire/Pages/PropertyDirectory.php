@@ -43,7 +43,7 @@ class PropertyDirectory extends Component
             ],
             'street' => ['required', 'string', 'max:255'],
             'section' => ['nullable', 'string', 'max:255'],
-            'status' => ['required', Rule::in(['active', 'occupied', 'vacant', 'inactive'])],
+            'status' => ['required', Rule::in(['active', 'occupied', 'owned', 'vacant', 'inactive'])],
         ]);
 
         $property = $this->editingId ? Property::findOrFail($this->editingId) : null;

@@ -16,7 +16,7 @@ use Packages\Properties\Models\Property;
 #[Fillable(['property_id', 'household_name', 'payment_status', 'primary_contact_id'])]
 class Household extends Model
 {
-    protected string $auditLogName = 'ownership';
+    protected string $auditLogName = 'households';
 
     protected array $auditLogAttributes = ['property_id', 'household_name', 'payment_status', 'primary_contact_id'];
 
