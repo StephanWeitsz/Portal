@@ -3,6 +3,7 @@
 namespace Packages\Properties\Livewire\Pages;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -13,6 +14,8 @@ use Packages\Properties\Models\Property;
 #[Title('Properties')]
 class PropertyDirectory extends Component
 {
+    use AuthorizesRequests;
+
     public ?int $editingId = null;
 
     public string $property_number = '';
@@ -23,17 +26,23 @@ class PropertyDirectory extends Component
 
     public string $status = 'active';
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Property::class);
+    }
+
     public function render(): View
     {
-        $result = app(PropertiesServiceContract::class)->list();
-
         return view('properties::livewire.pages.property-directory', [
-            'properties' => $result->data,
+            'properties' => $this->propertyQuery()->get(),
+            'linkedPropertyIds' => auth()->user()?->linkedPropertyIds() ?? collect(),
         ]);
     }
 
     public function save(): void
     {
+        $this->authorize($this->editingId ? 'update' : 'create', Property::class);
+
         $data = $this->validate([
             'property_number' => [
                 'required',
@@ -46,7 +55,7 @@ class PropertyDirectory extends Component
             'status' => ['required', Rule::in(['active', 'occupied', 'owned', 'vacant', 'inactive'])],
         ]);
 
-        $property = $this->editingId ? Property::findOrFail($this->editingId) : null;
+        $property = $this->editingId ? $this->propertyQuery()->findOrFail($this->editingId) : null;
         $result = $property
             ? app(PropertiesServiceContract::class)->update($property, PropertiesData::fromArray($data))
             : app(PropertiesServiceContract::class)->create(PropertiesData::fromArray($data));
@@ -57,7 +66,9 @@ class PropertyDirectory extends Component
 
     public function edit(int $propertyId): void
     {
-        $property = Property::findOrFail($propertyId);
+        $property = $this->propertyQuery()->findOrFail($propertyId);
+
+        $this->authorize('update', Property::class);
 
         $this->editingId = $property->id;
         $this->property_number = $property->property_number;
@@ -68,8 +79,10 @@ class PropertyDirectory extends Component
 
     public function delete(int $propertyId): void
     {
+        $this->authorize('delete', Property::class);
+
         Property::findOrFail($propertyId)->delete();
-        session()->flash('status', 'Property deleted.');
+        session()->flash('status', 'Property deactivated.');
     }
 
     public function resetForm(): void
@@ -81,5 +94,18 @@ class PropertyDirectory extends Component
         $this->street = '';
         $this->section = null;
         $this->status = 'active';
+    }
+
+    private function propertyQuery()
+    {
+        $query = Property::query()
+            ->with(['currentOwnerships.owner', 'currentOccupancies.resident'])
+            ->orderBy('property_number');
+
+        if (! auth()->user()?->canViewAllCommunityData()) {
+            $query->whereIn('id', auth()->user()?->linkedPropertyIds() ?? []);
+        }
+
+        return $query;
     }
 }

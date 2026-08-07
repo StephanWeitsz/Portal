@@ -18,7 +18,7 @@
 
                     @can('occupancy.view')
                         <flux:sidebar.item icon="users" :href="route('occupancy.index')" :current="request()->routeIs('occupancy.*')" wire:navigate>
-                            {{ __('Occupancy') }}
+                            {{ __('Residents') }}
                         </flux:sidebar.item>
                     @endcan
 
@@ -26,6 +26,14 @@
                         <flux:sidebar.item icon="truck" :href="route('vehicles.index')" :current="request()->routeIs('vehicles.*')" wire:navigate>
                             {{ __('Vehicle tags') }}
                         </flux:sidebar.item>
+                    @endcan
+
+                    @can('vehicles.approve')
+                        @if (Route::has('admin.vehicles.index'))
+                            <flux:sidebar.item icon="shield-check" :href="route('admin.vehicles.index')" :current="request()->routeIs('admin.vehicles.*')" wire:navigate>
+                                {{ __('Vehicle approvals') }}
+                            </flux:sidebar.item>
+                        @endif
                     @endcan
 
                     {{--
@@ -69,7 +77,7 @@
                             ['route' => 'admin.roles.index', 'pattern' => 'admin.roles.*', 'icon' => 'shield-check', 'label' => __('RBAC')],
                             ['route' => 'admin.properties.index', 'pattern' => 'admin.properties.*', 'icon' => 'home', 'label' => __('Properties')],
                             ['route' => 'admin.households.index', 'pattern' => 'admin.households.*', 'icon' => 'users', 'label' => __('Households')],
-                            ['route' => 'admin.occupancy.index', 'pattern' => 'admin.occupancy.*', 'icon' => 'users', 'label' => __('Occupancy')],
+                            ['route' => 'admin.occupancy.index', 'pattern' => 'admin.occupancy.*', 'icon' => 'users', 'label' => __('Residents')],
                             ['route' => 'admin.ownerships.index', 'pattern' => 'admin.ownerships.*', 'icon' => 'home-modern', 'label' => __('Ownerships')],
                             ['route' => 'admin.vehicles.index', 'pattern' => 'admin.vehicles.*', 'icon' => 'truck', 'label' => __('Vehicles')],
                             ['route' => 'admin.posts.index', 'pattern' => 'admin.posts.*', 'icon' => 'queue-list', 'label' => __('Posts')],

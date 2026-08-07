@@ -20,7 +20,7 @@ class UserController extends Controller
 
     public function create(): View
     {
-        return $this->form(new User());
+        return $this->form(new User);
     }
 
     public function store(Request $request): RedirectResponse
@@ -79,9 +79,10 @@ class UserController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         abort_if($user->id === auth()->id(), 422, 'You cannot delete your own user account.');
-        $this->recordUserRoleChange($user, $user->roles()->pluck('name')->sort()->values()->all(), [], 'user deleted');
+        $this->recordUserRoleChange($user, $user->roles()->pluck('name')->sort()->values()->all(), [], 'user deactivated');
         $user->delete();
-        return redirect()->route('admin.users.index')->with('status', 'User deleted.');
+
+        return redirect()->route('admin.users.index')->with('status', 'User deactivated.');
     }
 
     private function form(User $user): View
@@ -105,4 +106,3 @@ class UserController extends Controller
             ->log($description);
     }
 }
-

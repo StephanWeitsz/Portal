@@ -81,8 +81,13 @@
             </thead>
             <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                 @forelse ($ownerships as $ownership)
-                    <tr>
-                        <td class="px-4 py-3 font-medium">{{ $ownership->property?->property_number }} {{ $ownership->property?->street ? '- '.$ownership->property->street : '' }}</td>
+                    <tr @class(['bg-blue-50/60 dark:bg-blue-950/20' => $linkedPropertyIds->contains($ownership->property_id)])>
+                        <td class="px-4 py-3 font-medium">
+                            {{ $ownership->property?->property_number }} {{ $ownership->property?->street ? '- '.$ownership->property->street : '' }}
+                            @if ($linkedPropertyIds->contains($ownership->property_id))
+                                <span class="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-100">{{ __('Your property') }}</span>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">{{ $ownership->owner?->name }}</td>
                         <td class="px-4 py-3">{{ $ownership->ownership_percentage }}%</td>
                         <td class="px-4 py-3">{{ $ownership->start_date?->toFormattedDateString() }}</td>
@@ -95,7 +100,7 @@
                                 @endif
                             @endcan
                             @can('ownerships.delete')
-                                <button type="button" wire:click="delete({{ $ownership->id }})" wire:confirm="{{ __('Delete this ownership record?') }}" class="ml-3 text-sm text-red-600">{{ __('Delete') }}</button>
+                                <button type="button" wire:click="delete({{ $ownership->id }})" wire:confirm="{{ __('Deactivate this ownership record?') }}" class="ml-3 text-sm text-red-600">{{ __('Deactivate') }}</button>
                             @endcan
                         </td>
                     </tr>

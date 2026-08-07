@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -57,7 +58,13 @@ class AppServiceProvider extends ServiceProvider
         });
 
         foreach (config('rbac.permissions', []) as $permission) {
-            Gate::define($permission, fn ($user): bool => method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo($permission));
+            Gate::define($permission, function ($user) use ($permission): bool {
+                try {
+                    return method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo($permission);
+                } catch (PermissionDoesNotExist) {
+                    return false;
+                }
+            });
         }
     }
 }

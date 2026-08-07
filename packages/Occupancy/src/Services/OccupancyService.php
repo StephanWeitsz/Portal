@@ -25,7 +25,7 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
 
         OccupancyEvent::dispatch($occupancy->id, 'created', $occupancy->property_id);
 
-        return $this->result($occupancy->load('occupant.user', 'resident', 'property'), 'Occupancy recorded.');
+        return $this->result($occupancy->load('occupant.user', 'resident', 'property'), 'Resident recorded.');
     }
 
     public function update(Occupancy $occupancy, OccupancyData $data): ServiceResult
@@ -35,7 +35,7 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
 
         OccupancyEvent::dispatch($occupancy->id, 'updated', $occupancy->property_id);
 
-        return $this->result($occupancy->refresh()->load('occupant.user', 'resident', 'property'), 'Occupancy updated.');
+        return $this->result($occupancy->refresh()->load('occupant.user', 'resident', 'property'), 'Resident updated.');
     }
 
     public function end(Occupancy $occupancy, ?string $endDate = null): ServiceResult
@@ -44,7 +44,7 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
 
         OccupancyEvent::dispatch($occupancy->id, 'ended', $occupancy->property_id);
 
-        return $this->result($occupancy->refresh()->load('resident', 'property'), 'Occupancy ended.');
+        return $this->result($occupancy->refresh()->load('resident', 'property'), 'Resident record ended.');
     }
 
     public function delete(Occupancy $occupancy): ServiceResult
@@ -56,7 +56,7 @@ class OccupancyService extends BaseService implements OccupancyServiceContract
 
         OccupancyEvent::dispatch($occupancyId, 'deleted', $propertyId);
 
-        return $this->result(message: 'Occupancy deleted.');
+        return $this->result(message: 'Resident record deactivated.');
     }
 
     public function historyForProperty(int $propertyId): ServiceResult

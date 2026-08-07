@@ -10,19 +10,22 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Packages\Audit\Concerns\LogsAuditActivity;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Packages\Audit\Concerns\LogsAuditActivity;
 use Packages\Committee\Models\CommitteeMemberProfile;
 use Packages\Households\Models\Household;
-use Packages\Occupancy\Models\Occupant;
 use Packages\Occupancy\Models\Occupancy;
+use Packages\Occupancy\Models\Occupant;
 use Packages\Ownerships\Models\Ownership;
 use Packages\Queries\Models\QueryTicket;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
@@ -34,7 +37,7 @@ class User extends Authenticatable implements PasskeyUser
     protected array $auditLogAttributes = ['name', 'email', 'email_verified_at'];
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, LogsAuditActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, LogsAuditActivity, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
@@ -101,5 +104,50 @@ class User extends Authenticatable implements PasskeyUser
     public function committeeProfile()
     {
         return $this->hasOne(CommitteeMemberProfile::class);
+    }
+
+    public function canViewAllCommunityData(): bool
+    {
+        return $this->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent', 'committee-member'])
+            || $this->hasExistingPermission('properties.create')
+            || $this->hasExistingPermission('properties.update')
+            || $this->hasExistingPermission('properties.delete')
+            || $this->hasExistingPermission('ownerships.approve')
+            || $this->hasExistingPermission('occupancy.approve')
+            || $this->hasExistingPermission('vehicles.approve');
+    }
+
+    /**
+     * @return Collection<int, int>
+     */
+    public function linkedPropertyIds(): Collection
+    {
+        $householdPropertyIds = $this->households()
+            ->join('properties', 'properties.id', '=', 'households.property_id')
+            ->pluck('properties.id');
+
+        $primaryContactPropertyIds = $this->primaryContactHouseholds()
+            ->join('properties', 'properties.id', '=', 'households.property_id')
+            ->pluck('properties.id');
+
+        return $this->ownerships()->whereNull('end_date')->pluck('property_id')
+            ->merge($this->occupancies()->whereNull('end_date')->pluck('property_id'))
+            ->merge($this->occupantProfile?->occupancies()->whereNull('end_date')->pluck('property_id') ?? collect())
+            ->merge($householdPropertyIds)
+            ->merge($primaryContactPropertyIds)
+            ->filter()
+            ->unique()
+            ->values();
+    }
+
+    private function hasExistingPermission(string $permission): bool
+    {
+        $guard = $this->guard_name ?? config('auth.defaults.guard', 'web');
+
+        return Permission::query()
+            ->where('name', $permission)
+            ->where('guard_name', $guard)
+            ->exists()
+            && $this->can($permission);
     }
 }

@@ -17,7 +17,9 @@ class VehicleTagApplicationPolicy
 
     public function view(User $user, VehicleTagApplication $application): bool
     {
-        return $user->can('vehicles.approve') || $user->id === $application->resident_id;
+        return $user->canViewAllCommunityData()
+            || $user->id === $application->resident_id
+            || $user->linkedPropertyIds()->contains($application->household?->property_id);
     }
 
     public function create(User $user): bool

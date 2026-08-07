@@ -6,10 +6,11 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Packages\Audit\Concerns\LogsAuditActivity;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Packages\Audit\Concerns\LogsAuditActivity;
 use Packages\Occupancy\Models\Occupant;
 use Packages\Properties\Models\Property;
 
@@ -20,7 +21,7 @@ class Household extends Model
 
     protected array $auditLogAttributes = ['property_id', 'household_name', 'payment_status', 'primary_contact_id'];
 
-    use HasFactory, LogsAuditActivity;
+    use HasFactory, LogsAuditActivity, SoftDeletes;
 
     public function property(): BelongsTo
     {

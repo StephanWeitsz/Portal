@@ -1,12 +1,12 @@
 <section class="mt-10 space-y-6">
     <div class="relative mb-5">
-        <flux:heading>{{ __('Delete account') }}</flux:heading>
-        <flux:subheading>{{ __('Delete your account and all of its resources') }}</flux:subheading>
+        <flux:heading>{{ __('Deactivate account') }}</flux:heading>
+        <flux:subheading>{{ __('Deactivate your portal account while preserving related records') }}</flux:subheading>
     </div>
 
     <flux:modal.trigger name="confirm-user-deletion">
         <flux:button variant="danger" x-data="" x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')">
-            {{ __('Delete account') }}
+            {{ __('Deactivate account') }}
         </flux:button>
     </flux:modal.trigger>
 
@@ -16,7 +16,7 @@
                 <flux:heading size="lg">{{ __('Are you sure you want to delete your account?') }}</flux:heading>
 
                 <flux:subheading>
-                    {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                    {{ __('Your account access will be deactivated while related community and payment records are preserved. Please enter your password to confirm.') }}
                 </flux:subheading>
             </div>
 
@@ -27,7 +27,7 @@
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
 
-                <flux:button variant="danger" type="submit">{{ __('Delete account') }}</flux:button>
+                <flux:button variant="danger" type="submit">{{ __('Deactivate account') }}</flux:button>
             </div>
         </form>
     </flux:modal>

@@ -38,7 +38,7 @@ class PropertyController extends Controller
 
     public function create(): View
     {
-        return view('properties::admin.properties.form', ['property' => new Property()]);
+        return view('properties::admin.properties.form', ['property' => new Property]);
     }
 
     public function store(PropertiesRequest $request, PropertiesServiceContract $properties): RedirectResponse
@@ -64,6 +64,6 @@ class PropertyController extends Controller
     {
         $property->delete();
 
-        return redirect()->route('admin.properties.index')->with('status', 'Property deleted.');
+        return redirect()->route('admin.properties.index')->with('status', 'Property deactivated.');
     }
 }

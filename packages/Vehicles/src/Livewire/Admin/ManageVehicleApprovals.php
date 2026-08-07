@@ -25,6 +25,10 @@ class ManageVehicleApprovals extends Component
 
     public string $rejectionReason = '';
 
+    public string $tagNumber = '';
+
+    public float|string|null $tagFeeAmount = null;
+
     public function mount(): void
     {
         $this->authorize('viewAny', VehicleTagApplication::class);
@@ -40,6 +44,8 @@ class ManageVehicleApprovals extends Component
 
         $this->selectedApplicationId = $application->id;
         $this->rejectionReason = (string) $application->rejection_reason;
+        $this->tagNumber = (string) $application->tag_number;
+        $this->tagFeeAmount = $application->tag_fee_amount;
     }
 
     public function approve(): void
@@ -101,20 +107,33 @@ class ManageVehicleApprovals extends Component
         abort_unless($application instanceof VehicleTagApplication, 404);
         $this->authorize('collect', $application);
 
+        $data = $this->validate([
+            'tagNumber' => ['required', 'string', 'max:120'],
+            'tagFeeAmount' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+        ]);
+
+        $application->forceFill([
+            'tag_number' => $data['tagNumber'],
+            'tag_fee_amount' => $data['tagFeeAmount'] ?? null,
+            'fee_received_at' => now(),
+        ])->save();
+
         $application->state->transitionTo(Collected::class);
         $application->refresh();
 
         activity('vehicles')
             ->causedBy(auth()->user())
             ->performedOn($application)
+            ->withProperties(['tag_number' => $application->tag_number, 'tag_fee_amount' => $application->tag_fee_amount])
             ->log('vehicle tag collected');
 
         activity('approvals')
             ->causedBy(auth()->user())
             ->performedOn($application)
+            ->withProperties(['tag_number' => $application->tag_number, 'tag_fee_amount' => $application->tag_fee_amount])
             ->log('vehicle tag collected');
 
-        session()->flash('status', 'Vehicle tag marked as collected.');
+        session()->flash('status', 'Vehicle tag marked as complete.');
     }
 
     public function selectedApplication(): ?VehicleTagApplication
@@ -123,7 +142,7 @@ class ManageVehicleApprovals extends Component
             return null;
         }
 
-        return $this->applicationQuery()
+        return VehicleTagApplication::query()
             ->with(['resident', 'household.property', 'occupant', 'approver', 'rejecter', 'collector', 'activitiesAsSubject.causer'])
             ->find($this->selectedApplicationId);
     }

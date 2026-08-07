@@ -37,12 +37,11 @@ class OwnershipDirectory extends Component
 
     public function render(): View
     {
-        $result = app(OwnershipsServiceContract::class)->list();
-
         return view('ownerships::livewire.pages.ownership-directory', [
-            'ownerships' => $result->data,
+            'ownerships' => $this->ownershipQuery()->get(),
             'properties' => Property::query()->orderBy('property_number')->orderBy('street')->get(),
             'users' => User::query()->orderBy('name')->get(),
+            'linkedPropertyIds' => auth()->user()?->linkedPropertyIds() ?? collect(),
         ]);
     }
 
@@ -66,7 +65,7 @@ class OwnershipDirectory extends Component
             ownership_percentage: (float) $data['ownership_percentage'],
         );
 
-        $ownership = $this->editingId ? Ownership::query()->findOrFail($this->editingId) : null;
+        $ownership = $this->editingId ? $this->ownershipQuery()->findOrFail($this->editingId) : null;
 
         $result = $ownership
             ? app(OwnershipsServiceContract::class)->update($ownership, $ownershipData)
@@ -78,7 +77,7 @@ class OwnershipDirectory extends Component
 
     public function edit(int $ownershipId): void
     {
-        $ownership = Ownership::query()->findOrFail($ownershipId);
+        $ownership = $this->ownershipQuery()->findOrFail($ownershipId);
 
         $this->authorize('update', Ownership::class);
 
@@ -92,7 +91,7 @@ class OwnershipDirectory extends Component
 
     public function end(int $ownershipId): void
     {
-        $ownership = Ownership::query()->findOrFail($ownershipId);
+        $ownership = $this->ownershipQuery()->findOrFail($ownershipId);
 
         $this->authorize('update', Ownership::class);
 
@@ -103,7 +102,7 @@ class OwnershipDirectory extends Component
 
     public function delete(int $ownershipId): void
     {
-        $ownership = Ownership::query()->findOrFail($ownershipId);
+        $ownership = $this->ownershipQuery()->findOrFail($ownershipId);
 
         $this->authorize('delete', Ownership::class);
 
@@ -126,5 +125,18 @@ class OwnershipDirectory extends Component
         $this->start_date = now()->toDateString();
         $this->end_date = null;
         $this->ownership_percentage = 100;
+    }
+
+    private function ownershipQuery()
+    {
+        $query = Ownership::query()
+            ->with(['owner', 'property'])
+            ->orderByDesc('start_date');
+
+        if (! auth()->user()?->canViewAllCommunityData()) {
+            $query->whereIn('property_id', auth()->user()?->linkedPropertyIds() ?? []);
+        }
+
+        return $query;
     }
 }

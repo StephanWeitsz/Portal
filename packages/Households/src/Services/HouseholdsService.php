@@ -109,14 +109,20 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
             }
 
             if (! $occupant && ! empty($occupantData['user_id'])) {
-                $occupant = Occupant::query()->where('user_id', $occupantData['user_id'])->first();
+                $linkedOccupant = Occupant::query()->where('user_id', $occupantData['user_id'])->first();
+
+                if ($linkedOccupant && $linkedOccupant->household_id !== null && $linkedOccupant->household_id !== $household->id) {
+                    continue;
+                }
+
+                $occupant = $linkedOccupant;
             }
 
             if (! $occupant) {
                 $occupant = new Occupant(['household_id' => $household->id]);
             }
 
-            $occupant->fill([
+            $attributes = [
                 'household_id' => $household->id,
                 'user_id' => $occupantData['user_id'] ?? null,
                 'name' => $occupantData['name'] ?? null,
@@ -125,7 +131,15 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
                 'relationship' => $occupantData['relationship'] ?? null,
                 'id_number' => $occupantData['id_number'] ?? null,
                 'notes' => $occupantData['notes'] ?? null,
-            ])->save();
+            ];
+
+            if ($occupant->exists && $occupant->user_id !== null && empty($occupantData['id'])) {
+                $attributes = array_merge($occupant->only(['household_id', 'user_id', 'name', 'email', 'phone', 'relationship', 'id_number', 'notes']), [
+                    'household_id' => $occupant->household_id ?? $household->id,
+                ]);
+            }
+
+            $occupant->fill($attributes)->save();
 
             $keptOccupantIds[] = $occupant->id;
 

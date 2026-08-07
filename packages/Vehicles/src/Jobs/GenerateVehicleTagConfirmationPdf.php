@@ -15,6 +15,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
 use Packages\Vehicles\Models\VehicleTagApplication;
+use Packages\Vehicles\Notifications\VehicleTagApplicationApproved;
 
 class GenerateVehicleTagConfirmationPdf implements ShouldQueue
 {
@@ -43,6 +44,14 @@ class GenerateVehicleTagConfirmationPdf implements ShouldQueue
             'confirmation_path' => $path,
             'qr_code_path' => $qrPath,
         ])->save();
+
+        if ($application->resident && $application->approval_notification_sent_at === null) {
+            $application->resident->notify(new VehicleTagApplicationApproved($application->refresh()));
+
+            $application->forceFill([
+                'approval_notification_sent_at' => now(),
+            ])->save();
+        }
     }
 
     private function qrPayload(VehicleTagApplication $application): string
@@ -58,6 +67,7 @@ class GenerateVehicleTagConfirmationPdf implements ShouldQueue
             'Resident: '.($application->resident?->name ?? 'Unknown'),
             'Vehicle: '.$application->vehicleDescription(),
             'Plate: '.$application->plate_number,
+            'Reason: '.$application->reasonLabel(),
             'Status: '.$application->state->label(),
             'Approved: '.($application->approved_at?->format('Y-m-d H:i') ?? 'Pending'),
         ];
@@ -149,7 +159,7 @@ startxref
     {
         $renderer = new ImageRenderer(
             new RendererStyle(256, 4),
-            new SvgImageBackEnd(),
+            new SvgImageBackEnd,
         );
 
         return (new Writer($renderer))->writeString($payload, 'UTF-8', ErrorCorrectionLevel::M());

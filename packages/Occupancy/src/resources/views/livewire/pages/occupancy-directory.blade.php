@@ -1,8 +1,8 @@
 
 <section class="flex h-full w-full flex-1 flex-col gap-6">
     <div class="flex flex-col gap-1">
-        <flux:heading size="xl">{{ __('Occupancy') }}</flux:heading>
-        <flux:subheading>{{ __('Resident, tenant, and owner occupancy history by property.') }}</flux:subheading>
+        <flux:heading size="xl">{{ __('Residents') }}</flux:heading>
+        <flux:subheading>{{ __('Resident, tenant, and owner history by property.') }}</flux:subheading>
     </div>
 
     @if (session('status'))
@@ -14,7 +14,7 @@
     @canany(['occupancy.create', 'occupancy.update'])
         <form wire:submit="save" class="space-y-4 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900">
             <div class="flex items-center justify-between gap-3">
-                <flux:heading size="lg">{{ $editingId ? __('Edit occupancy') : __('Add occupancy') }}</flux:heading>
+                <flux:heading size="lg">{{ $editingId ? __('Edit resident') : __('Add resident') }}</flux:heading>
                 @if ($editingId)
                     <button type="button" wire:click="resetForm" class="rounded-md px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800">{{ __('Cancel') }}</button>
                 @endif
@@ -23,29 +23,47 @@
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
                 <label class="block text-sm font-medium">
                     {{ __('Linked user') }}
-                    <select wire:model="resident_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
-                        <option value="">{{ __('No portal account') }}</option>
-                        @foreach ($users as $user)
-                            <option value="{{ $user->id }}">{{ $user->name }} - {{ $user->email }}</option>
-                        @endforeach
-                    </select>
+                    <input wire:model.live.debounce.300ms="userSearch" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" placeholder="{{ __('Type at least 3 letters') }}">
+                    @if ($resident_id)
+                        <button type="button" wire:click="clearLinkedUser" class="mt-1 text-xs text-blue-600">{{ __('Clear linked user') }}</button>
+                    @endif
+                    @if (mb_strlen(trim($userSearch)) >= 3 && $users->isNotEmpty())
+                        <div class="mt-1 max-h-44 overflow-auto rounded-md border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-950">
+                            @foreach ($users as $user)
+                                <button type="button" wire:click="selectLinkedUser({{ $user->id }})" class="block w-full px-3 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                                    <span class="block font-medium">{{ $user->name }}</span>
+                                    <span class="block text-xs text-neutral-500">{{ $user->email }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @elseif (mb_strlen(trim($userSearch)) >= 3)
+                        <div class="mt-1 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-500 dark:border-neutral-700">{{ __('No matching users found.') }}</div>
+                    @endif
                     @error('resident_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
 
                 <label class="block text-sm font-medium">
-                    {{ __('Occupant name') }}
+                    {{ __('Resident name') }}
                     <input wire:model="occupant_name" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
                     @error('occupant_name') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
 
                 <label class="block text-sm font-medium">
                     {{ __('Property') }}
-                    <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
-                        <option value="">{{ __('Select property') }}</option>
-                        @foreach ($properties as $property)
-                            <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
-                        @endforeach
-                    </select>
+                    @if ($canViewAllCommunityData)
+                        <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                            <option value="">{{ __('Select property') }}</option>
+                            @foreach ($properties as $property)
+                                <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 bg-neutral-100 dark:bg-neutral-900" required>
+                            @foreach ($properties as $property)
+                                <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
+                            @endforeach
+                        </select>
+                    @endif
                     @error('property_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
 
@@ -104,7 +122,7 @@
             </div>
 
             <button class="rounded-md bg-neutral-950 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-950">
-                {{ $editingId ? __('Update occupancy') : __('Create occupancy') }}
+                {{ $editingId ? __('Update resident') : __('Create resident') }}
             </button>
         </form>
     @endcanany
@@ -114,7 +132,7 @@
             <thead class="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
                 <tr>
                     <th class="px-4 py-3">{{ __('Property') }}</th>
-                    <th class="px-4 py-3">{{ __('Occupant') }}</th>
+                    <th class="px-4 py-3">{{ __('Resident') }}</th>
                     <th class="px-4 py-3">{{ __('Status') }}</th>
                     <th class="px-4 py-3">{{ __('Start') }}</th>
                     <th class="px-4 py-3">{{ __('End') }}</th>
@@ -123,8 +141,13 @@
             </thead>
             <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                 @forelse ($occupancies as $occupancy)
-                    <tr>
-                        <td class="px-4 py-3 font-medium">{{ $occupancy->property?->property_number }} {{ $occupancy->property?->street ? '- '.$occupancy->property->street : '' }}</td>
+                    <tr @class(['bg-blue-50/60 dark:bg-blue-950/20' => $linkedPropertyIds->contains($occupancy->property_id)])>
+                        <td class="px-4 py-3 font-medium">
+                            {{ $occupancy->property?->property_number }} {{ $occupancy->property?->street ? '- '.$occupancy->property->street : '' }}
+                            @if ($linkedPropertyIds->contains($occupancy->property_id))
+                                <span class="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-100">{{ __('Your property') }}</span>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">
                             <div>{{ $occupancy->occupant?->displayName() ?? $occupancy->resident?->name }}</div>
                             @if ($occupancy->occupant?->user)
@@ -140,17 +163,17 @@
                             @can('occupancy.update')
                                 <button type="button" wire:click="edit({{ $occupancy->id }})" class="text-sm text-blue-600">{{ __('Edit') }}</button>
                                 @if ($occupancy->end_date === null)
-                                    <button type="button" wire:click="end({{ $occupancy->id }})" wire:confirm="{{ __('End this occupancy today?') }}" class="ml-3 text-sm text-amber-700">{{ __('End') }}</button>
+                                    <button type="button" wire:click="end({{ $occupancy->id }})" wire:confirm="{{ __('End this resident record today?') }}" class="ml-3 text-sm text-amber-700">{{ __('End') }}</button>
                                 @endif
                             @endcan
                             @can('occupancy.delete')
-                                <button type="button" wire:click="delete({{ $occupancy->id }})" wire:confirm="{{ __('Delete this occupancy record?') }}" class="ml-3 text-sm text-red-600">{{ __('Delete') }}</button>
+                                <button type="button" wire:click="delete({{ $occupancy->id }})" wire:confirm="{{ __('Deactivate this resident record?') }}" class="ml-3 text-sm text-red-600">{{ __('Deactivate') }}</button>
                             @endcan
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-8 text-center text-neutral-500">{{ __('No occupancy records yet.') }}</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-neutral-500">{{ __('No resident records yet.') }}</td>
                     </tr>
                 @endforelse
             </tbody>

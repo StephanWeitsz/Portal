@@ -100,7 +100,7 @@ class HouseholdDirectory extends Component
     public function delete(int $householdId): void
     {
         Household::findOrFail($householdId)->delete();
-        session()->flash('status', 'Household deleted.');
+        session()->flash('status', 'Household deactivated.');
     }
 
     public function addMember(): void

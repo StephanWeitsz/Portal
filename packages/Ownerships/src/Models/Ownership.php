@@ -6,8 +6,9 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Packages\Audit\Concerns\LogsAuditActivity;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Packages\Audit\Concerns\LogsAuditActivity;
 use Packages\Properties\Models\Property;
 
 #[Fillable(['owner_id', 'property_id', 'start_date', 'end_date', 'ownership_percentage'])]
@@ -17,7 +18,7 @@ class Ownership extends Model
 
     protected array $auditLogAttributes = ['owner_id', 'property_id', 'start_date', 'end_date', 'ownership_percentage'];
 
-    use HasFactory, LogsAuditActivity;
+    use HasFactory, LogsAuditActivity, SoftDeletes;
 
     protected function casts(): array
     {

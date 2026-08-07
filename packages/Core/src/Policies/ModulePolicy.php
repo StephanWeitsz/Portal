@@ -4,6 +4,7 @@ namespace Packages\Core\Policies;
 
 use App\Models\User;
 use Illuminate\Support\Str;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 abstract class ModulePolicy
 {
@@ -71,7 +72,11 @@ abstract class ModulePolicy
     {
         $permission = $this->moduleName().'.'.$action;
 
-        return method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo($permission);
+        try {
+            return method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo($permission);
+        } catch (PermissionDoesNotExist) {
+            return false;
+        }
     }
 
     protected function moduleName(): string

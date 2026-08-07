@@ -56,7 +56,7 @@ class OwnershipsService extends BaseService implements OwnershipsServiceContract
 
         OwnershipsEvent::dispatch($ownershipId, 'deleted', $propertyId);
 
-        return $this->result(message: 'Ownership deleted.');
+        return $this->result(message: 'Ownership deactivated.');
     }
 
     public function historyForProperty(int $propertyId): ServiceResult

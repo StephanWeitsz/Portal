@@ -10,8 +10,7 @@ Route::middleware(['web', 'auth', 'verified'])->prefix('vehicles')->name('vehicl
     Route::get('/tags/{application}/confirmation', VehicleTagConfirmationController::class)->name('tags.confirmation');
 });
 
-
-Route::middleware(['web', 'auth', 'verified', 'role:super-admin|hoa-admin|managing-agent'])
+Route::middleware(['web', 'auth', 'verified', 'can:vehicles.approve'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function (): void {

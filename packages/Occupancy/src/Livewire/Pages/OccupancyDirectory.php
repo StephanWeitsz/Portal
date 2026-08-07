@@ -3,19 +3,20 @@
 namespace Packages\Occupancy\Livewire\Pages;
 
 use App\Models\User;
-use Livewire\Attributes\Title;
-use Livewire\Component;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Title;
+use Livewire\Component;
 use Packages\Households\Models\Household;
 use Packages\Occupancy\Contracts\OccupancyServiceContract;
 use Packages\Occupancy\DTOs\OccupancyData;
-use Packages\Occupancy\Models\Occupant;
 use Packages\Occupancy\Models\Occupancy;
+use Packages\Occupancy\Models\Occupant;
 use Packages\Properties\Models\Property;
 
-#[Title('Occupancy')]
+#[Title('Residents')]
 class OccupancyDirectory extends Component
 {
     use AuthorizesRequests;
@@ -23,6 +24,8 @@ class OccupancyDirectory extends Component
     public ?int $editingId = null;
 
     public ?int $resident_id = null;
+
+    public string $userSearch = '';
 
     public string $occupant_name = '';
 
@@ -50,15 +53,36 @@ class OccupancyDirectory extends Component
         $this->resetForm();
     }
 
+    public function updatedUserSearch(): void
+    {
+        $this->resident_id = null;
+    }
+
+    public function selectLinkedUser(int $userId): void
+    {
+        $user = $this->userOptions()->findOrFail($userId);
+
+        $this->resident_id = $user->id;
+        $this->userSearch = "{$user->name} - {$user->email}";
+        $this->occupant_name = $this->occupant_name ?: $user->name;
+        $this->occupant_email = $this->occupant_email ?: $user->email;
+    }
+
+    public function clearLinkedUser(): void
+    {
+        $this->resident_id = null;
+        $this->userSearch = '';
+    }
+
     public function render(): View
     {
-        $result = app(OccupancyServiceContract::class)->list();
-
         return view('occupancy::livewire.pages.occupancy-directory', [
-            'occupancies' => $result->data,
-            'properties' => Property::query()->orderBy('property_number')->get(),
-            'users' => User::query()->orderBy('name')->get(),
+            'occupancies' => $this->occupancyQuery()->get(),
+            'properties' => $this->propertyQuery()->get(),
+            'users' => $this->userOptions()->limit(10)->get(),
             'statuses' => $this->statuses(),
+            'linkedPropertyIds' => auth()->user()?->linkedPropertyIds() ?? collect(),
+            'canViewAllCommunityData' => auth()->user()?->canViewAllCommunityData() ?? false,
         ]);
     }
 
@@ -80,7 +104,10 @@ class OccupancyDirectory extends Component
             'status' => ['required', 'string', Rule::in(array_keys($this->statuses()))],
         ]);
 
-        $occupancy = $this->editingId ? Occupancy::query()->findOrFail($this->editingId) : null;
+        $this->authorizeLinkedProperty((int) $data['property_id']);
+        $this->authorizeLinkedUser($data['resident_id'] ?? null);
+
+        $occupancy = $this->editingId ? $this->occupancyQuery()->findOrFail($this->editingId) : null;
         $occupant = $this->saveOccupant($occupancy?->occupant, (int) $data['property_id']);
 
         $occupancyData = new OccupancyData(
@@ -102,12 +129,15 @@ class OccupancyDirectory extends Component
 
     public function edit(int $occupancyId): void
     {
-        $occupancy = Occupancy::query()->with('occupant')->findOrFail($occupancyId);
+        $occupancy = $this->occupancyQuery()->with('occupant')->findOrFail($occupancyId);
 
         $this->authorize('update', Occupancy::class);
 
         $this->editingId = $occupancy->id;
         $this->resident_id = $occupancy->occupant?->user_id ?? $occupancy->resident_id;
+        $this->userSearch = $occupancy->occupant?->user
+            ? "{$occupancy->occupant->user->name} - {$occupancy->occupant->user->email}"
+            : ($occupancy->resident ? "{$occupancy->resident->name} - {$occupancy->resident->email}" : '');
         $this->occupant_name = $occupancy->occupant?->name ?? $occupancy->resident?->name ?? '';
         $this->occupant_email = $occupancy->occupant?->email ?? $occupancy->resident?->email;
         $this->occupant_phone = $occupancy->occupant?->phone;
@@ -122,18 +152,18 @@ class OccupancyDirectory extends Component
 
     public function end(int $occupancyId): void
     {
-        $occupancy = Occupancy::query()->findOrFail($occupancyId);
+        $occupancy = $this->occupancyQuery()->findOrFail($occupancyId);
 
         $this->authorize('update', Occupancy::class);
 
         app(OccupancyServiceContract::class)->end($occupancy);
 
-        session()->flash('status', 'Occupancy ended.');
+        session()->flash('status', 'Resident record ended.');
     }
 
     public function delete(int $occupancyId): void
     {
-        $occupancy = Occupancy::query()->findOrFail($occupancyId);
+        $occupancy = $this->occupancyQuery()->findOrFail($occupancyId);
 
         $this->authorize('delete', Occupancy::class);
 
@@ -152,13 +182,16 @@ class OccupancyDirectory extends Component
 
         $this->editingId = null;
         $this->resident_id = null;
+        $this->userSearch = '';
         $this->occupant_name = '';
         $this->occupant_email = null;
         $this->occupant_phone = null;
         $this->occupant_id_number = null;
         $this->occupant_relationship = null;
         $this->occupant_notes = null;
-        $this->property_id = null;
+        $this->property_id = auth()->user()?->canViewAllCommunityData()
+            ? null
+            : auth()->user()?->linkedPropertyIds()->first();
         $this->start_date = now()->toDateString();
         $this->end_date = null;
         $this->status = 'resident';
@@ -175,8 +208,9 @@ class OccupancyDirectory extends Component
 
     private function saveOccupant(?Occupant $existingOccupant = null, ?int $propertyId = null): Occupant
     {
+        $householdId = $this->householdIdForProperty($propertyId);
         $attributes = [
-            'household_id' => $this->householdIdForProperty($propertyId),
+            'household_id' => $householdId,
             'user_id' => $this->resident_id,
             'name' => $this->occupant_name,
             'email' => $this->occupant_email,
@@ -193,13 +227,99 @@ class OccupancyDirectory extends Component
         }
 
         if ($this->resident_id !== null) {
-            return Occupant::query()->updateOrCreate(
-                ['user_id' => $this->resident_id],
-                $attributes,
-            );
+            $linkedOccupant = Occupant::query()->where('user_id', $this->resident_id)->first();
+
+            if ($linkedOccupant) {
+                if ($linkedOccupant->household_id !== null && $linkedOccupant->household_id !== $householdId) {
+                    throw ValidationException::withMessages([
+                        'resident_id' => 'This portal user is already linked to another household.',
+                    ]);
+                }
+
+                if ($linkedOccupant->household_id === null) {
+                    $linkedOccupant->update(['household_id' => $householdId]);
+                }
+
+                return $linkedOccupant->refresh();
+            }
         }
 
         return Occupant::query()->create($attributes);
+    }
+
+    private function occupancyQuery()
+    {
+        $query = Occupancy::query()
+            ->with(['occupant.user', 'resident', 'property'])
+            ->latest('end_date')
+            ->orderByDesc('start_date');
+
+        if (! auth()->user()?->canViewAllCommunityData()) {
+            $query->whereIn('property_id', auth()->user()?->linkedPropertyIds() ?? []);
+        }
+
+        return $query;
+    }
+
+    private function propertyQuery()
+    {
+        $query = Property::query()->orderBy('property_number')->orderBy('street');
+
+        if (! auth()->user()?->canViewAllCommunityData()) {
+            $query->whereIn('id', auth()->user()?->linkedPropertyIds() ?? []);
+        }
+
+        return $query;
+    }
+
+    private function userOptions()
+    {
+        $search = trim($this->userSearch);
+
+        if (mb_strlen($search) < 3 && $this->resident_id !== null) {
+            return User::query()->whereKey($this->resident_id)->orderBy('name');
+        }
+
+        if (mb_strlen($search) < 3) {
+            return User::query()->whereRaw('1 = 0');
+        }
+
+        if (auth()->user()?->canViewAllCommunityData()) {
+            return User::query()
+                ->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                })
+                ->orderBy('name');
+        }
+
+        return User::query()
+            ->whereKey(auth()->id())
+            ->where(function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name');
+    }
+
+    private function authorizeLinkedProperty(int $propertyId): void
+    {
+        if (auth()->user()?->canViewAllCommunityData()) {
+            return;
+        }
+
+        abort_unless((auth()->user()?->linkedPropertyIds() ?? collect())->contains($propertyId), 403);
+    }
+
+    private function authorizeLinkedUser(?int $userId): void
+    {
+        if ($userId === null || auth()->user()?->canViewAllCommunityData()) {
+            return;
+        }
+
+        abort_unless($userId === auth()->id(), 403);
     }
 
     private function householdIdForProperty(?int $propertyId): ?int

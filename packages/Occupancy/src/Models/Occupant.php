@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Packages\Households\Models\Household;
 use Packages\Vehicles\Models\VehicleTagApplication;
 
 #[Fillable(['household_id', 'user_id', 'name', 'email', 'phone', 'id_number', 'relationship', 'notes'])]
 class Occupant extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     public function household(): BelongsTo
     {

@@ -139,7 +139,7 @@
                         <td class="px-4 py-3">{{ $household->occupants->map(fn ($occupant) => $occupant->displayName())->join(', ') ?: __('None') }}</td>
                         <td class="px-4 py-3 text-right">
                             <button type="button" wire:click="edit({{ $household->id }})" class="text-sm text-blue-600">{{ __('Edit') }}</button>
-                            <button type="button" wire:click="delete({{ $household->id }})" wire:confirm="{{ __('Delete this household?') }}" class="ml-3 text-sm text-red-600">{{ __('Delete') }}</button>
+                            <button type="button" wire:click="delete({{ $household->id }})" wire:confirm="{{ __('Deactivate this household?') }}" class="ml-3 text-sm text-red-600">{{ __('Deactivate') }}</button>
                         </td>
                     </tr>
                 @empty

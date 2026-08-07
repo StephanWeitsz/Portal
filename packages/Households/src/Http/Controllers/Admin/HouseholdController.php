@@ -59,7 +59,7 @@ class HouseholdController extends Controller
 
     public function create(): View
     {
-        return $this->form(new Household());
+        return $this->form(new Household);
     }
 
     public function store(HouseholdsRequest $request, HouseholdsServiceContract $households): RedirectResponse
@@ -87,7 +87,7 @@ class HouseholdController extends Controller
     {
         $household->delete();
 
-        return redirect()->route('admin.households.index')->with('status', 'Household deleted.');
+        return redirect()->route('admin.households.index')->with('status', 'Household deactivated.');
     }
 
     private function form(Household $household): View

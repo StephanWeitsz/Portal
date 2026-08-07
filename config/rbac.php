@@ -96,7 +96,7 @@ return [
             'households.view',
             'properties.view',
             'ownerships.view',
-            'occupancy.view',
+            'occupancy.view', 'occupancy.create',
             'finance.view',
             'posts.view', 'posts.create', 'posts.update',
             'rules.view',
