@@ -30,7 +30,7 @@ class HoaRulesPdfGenerator
 
             $stream = $this->pageStream($pageLines);
 
-            $objects[$contentObjectId] = "<< /Length ".strlen($stream)." >>\nstream\n{$stream}\nendstream";
+            $objects[$contentObjectId] = '<< /Length '.strlen($stream)." >>\nstream\n{$stream}\nendstream";
             $objects[$pageObjectId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {$contentObjectId} 0 R >>";
         }
 
@@ -53,7 +53,7 @@ class HoaRulesPdfGenerator
         ];
 
         if ($rules->isEmpty()) {
-            return [...$lines, 'No active rules are currently published.'];
+            return [...$lines, 'No approved rules are currently available.'];
         }
 
         foreach ($rules->groupBy('category') as $category => $categoryRules) {
@@ -97,7 +97,7 @@ class HoaRulesPdfGenerator
             $stream .= '('.$this->escape($line).") Tj\n";
         }
 
-        return $stream."ET";
+        return $stream.'ET';
     }
 
     private function escape(string $text): string

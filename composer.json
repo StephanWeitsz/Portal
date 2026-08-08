@@ -36,7 +36,6 @@
         "psr-4": {
             "App\\": "app/",
             "Packages\\Core\\": "packages/Core/src/",
-            "Packages\\Identity\\": "packages/Identity/src/",
             "Packages\\Households\\": "packages/Households/src/",
             "Packages\\Properties\\": "packages/Properties/src/",
             "Packages\\Ownerships\\": "packages/Ownerships/src/",
@@ -54,7 +53,6 @@
             "Packages\\Documents\\": "packages/Documents/src/",
             "Packages\\Committee\\": "packages/Committee/src/",
             "Packages\\Audit\\": "packages/Audit/src/",
-            "Packages\\Pwa\\": "packages/Pwa/src/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }

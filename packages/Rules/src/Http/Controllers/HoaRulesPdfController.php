@@ -17,7 +17,7 @@ class HoaRulesPdfController extends Controller
         $this->authorize('print', HoaRule::class);
 
         $rules = HoaRule::query()
-            ->where('status', HoaRule::STATUS_ACTIVE)
+            ->approved()
             ->orderBy('category')
             ->orderBy('title')
             ->get();

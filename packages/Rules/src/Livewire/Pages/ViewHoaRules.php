@@ -38,7 +38,7 @@ class ViewHoaRules extends Component
 
     public function selectRule(int $ruleId): void
     {
-        $rule = HoaRule::query()->where('status', HoaRule::STATUS_ACTIVE)->findOrFail($ruleId);
+        $rule = HoaRule::query()->approved()->findOrFail($ruleId);
         $this->authorize('view', $rule);
 
         $this->selectedRuleId = $rule->id;
@@ -51,14 +51,14 @@ class ViewHoaRules extends Component
         }
 
         return HoaRule::query()
-            ->where('status', HoaRule::STATUS_ACTIVE)
+            ->approved()
             ->find($this->selectedRuleId);
     }
 
     public function render(): View
     {
         $query = HoaRule::query()
-            ->where('status', HoaRule::STATUS_ACTIVE)
+            ->approved()
             ->search($this->search)
             ->category($this->categoryFilter);
 
@@ -66,7 +66,7 @@ class ViewHoaRules extends Component
             'rules' => $query->latest('effective_date')->latest()->paginate(12),
             'selectedRule' => $this->selectedRule(),
             'categories' => HoaRule::query()
-                ->where('status', HoaRule::STATUS_ACTIVE)
+                ->approved()
                 ->select('category')
                 ->distinct()
                 ->orderBy('category')

@@ -34,8 +34,6 @@ class ManageHoaRules extends Component
 
     public ?string $effectiveDate = null;
 
-    public string $status = HoaRule::STATUS_DRAFT;
-
     public function mount(): void
     {
         $this->authorize('viewAny', HoaRule::class);
@@ -76,7 +74,6 @@ class ManageHoaRules extends Component
         $this->title = $rule->title;
         $this->description = $rule->description;
         $this->effectiveDate = $rule->effective_date?->format('Y-m-d');
-        $this->status = $rule->status;
     }
 
     public function save(): void
@@ -96,7 +93,6 @@ class ManageHoaRules extends Component
             'title' => ['required', 'string', 'max:180'],
             'description' => ['required', 'string', 'max:6000'],
             'effectiveDate' => ['nullable', 'date'],
-            'status' => ['required', 'in:'.implode(',', array_keys(HoaRule::statuses()))],
         ]);
 
         $rule->fill([
@@ -104,7 +100,7 @@ class ManageHoaRules extends Component
             'title' => str($data['title'])->squish()->toString(),
             'description' => trim($data['description']),
             'effective_date' => $data['effectiveDate'],
-            'status' => $data['status'],
+            'status' => HoaRule::STATUS_DRAFT,
             'updated_by_id' => auth()->id(),
         ]);
 
@@ -160,6 +156,16 @@ class ManageHoaRules extends Component
         session()->flash('status', 'Rule deleted.');
     }
 
+    public function approve(int $ruleId): void
+    {
+        $this->transitionStatus($ruleId, HoaRule::STATUS_APPROVED, 'Rule approved.', 'hoa rule approved');
+    }
+
+    public function discard(int $ruleId): void
+    {
+        $this->transitionStatus($ruleId, HoaRule::STATUS_DISCARD, 'Rule discarded.', 'hoa rule discarded');
+    }
+
     public function cancel(): void
     {
         $this->resetForm();
@@ -202,7 +208,29 @@ class ManageHoaRules extends Component
         $this->title = '';
         $this->description = '';
         $this->effectiveDate = now()->format('Y-m-d');
-        $this->status = HoaRule::STATUS_DRAFT;
         $this->resetValidation();
+    }
+
+    private function transitionStatus(int $ruleId, string $status, string $message, string $activity): void
+    {
+        $rule = HoaRule::query()->findOrFail($ruleId);
+        $this->authorize('approve', $rule);
+
+        $rule->forceFill([
+            'status' => $status,
+            'updated_by_id' => auth()->id(),
+        ])->save();
+
+        $rule->recordVersion(auth()->user());
+
+        activity('rules')
+            ->causedBy(auth()->user())
+            ->performedOn($rule)
+            ->log($activity);
+
+        $this->selectedRuleId = $rule->id;
+        $this->resetPage();
+
+        session()->flash('status', $message);
     }
 }

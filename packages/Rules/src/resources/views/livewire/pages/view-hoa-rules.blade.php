@@ -41,7 +41,7 @@
                         <button type="button" wire:click="selectRule({{ $rule->id }})" class="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400">View</button>
                     </div>
                 @empty
-                    <div class="px-5 py-8 text-sm text-zinc-500">No active rules found.</div>
+                    <div class="px-5 py-8 text-sm text-zinc-500">No approved rules found.</div>
                 @endforelse
             </div>
 

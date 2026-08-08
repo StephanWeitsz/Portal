@@ -1,7 +1,6 @@
 <?php
 
 $modules = [
-    'identity' => ['view', 'create', 'update', 'delete', 'assign'],
     'households' => ['view', 'create', 'update', 'delete'],
     'properties' => ['view', 'create', 'update', 'delete'],
     'ownerships' => ['view', 'create', 'update', 'delete', 'approve'],
@@ -19,7 +18,6 @@ $modules = [
     'documents' => ['view', 'create', 'update', 'delete', 'approve'],
     'committee' => ['view', 'create', 'update', 'delete', 'assign'],
     'audit' => ['view', 'export'],
-    'pwa' => ['view', 'update'],
 ];
 
 return [
@@ -49,7 +47,6 @@ return [
         'super-admin' => ['*'],
 
         'managing-agent' => [
-            'identity.view', 'identity.create', 'identity.update', 'identity.assign',
             'households.view', 'households.create', 'households.update', 'households.delete',
             'properties.view', 'properties.create', 'properties.update', 'properties.delete',
             'ownerships.view', 'ownerships.create', 'ownerships.update', 'ownerships.approve',
@@ -67,11 +64,9 @@ return [
             'documents.view', 'documents.create', 'documents.update', 'documents.delete', 'documents.approve',
             'committee.view', 'committee.create', 'committee.update', 'committee.assign',
             'audit.view', 'audit.export',
-            'pwa.view', 'pwa.update',
         ],
 
         'hoa-admin' => [
-            'identity.view', 'identity.update', 'identity.assign',
             'households.view', 'households.create', 'households.update',
             'properties.view', 'properties.create', 'properties.update',
             'ownerships.view', 'ownerships.update', 'ownerships.approve',
@@ -89,7 +84,6 @@ return [
             'documents.view', 'documents.create', 'documents.update', 'documents.approve',
             'committee.view', 'committee.assign',
             'audit.view',
-            'pwa.view',
         ],
 
         'committee-member' => [
@@ -124,7 +118,6 @@ return [
             'events.view',
             'notifications.view',
             'documents.view',
-            'pwa.view',
         ],
     ],
 

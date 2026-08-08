@@ -10,7 +10,7 @@ use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
-it('creates searchable rules with version history and audit logging', function (): void {
+it('creates searchable draft rules with version history and audit logging', function (): void {
     $user = rulesUser(['rules.view', 'rules.create', 'rules.update']);
 
     Livewire::actingAs($user)
@@ -20,13 +20,13 @@ it('creates searchable rules with version history and audit logging', function (
         ->set('title', 'Quiet hours')
         ->set('description', 'Residents must observe quiet hours after 22:00.')
         ->set('effectiveDate', '2026-08-01')
-        ->set('status', HoaRule::STATUS_ACTIVE)
         ->call('save')
         ->assertHasNoErrors();
 
     $rule = HoaRule::query()->firstOrFail();
 
-    expect($rule->versions)->toHaveCount(1)
+    expect($rule->status)->toBe(HoaRule::STATUS_DRAFT)
+        ->and($rule->versions)->toHaveCount(1)
         ->and($rule->versions()->first()->title)->toBe('Quiet hours');
 
     $this->assertDatabaseHas('activity_log', [
@@ -40,7 +40,38 @@ it('creates searchable rules with version history and audit logging', function (
         ->assertSee('Quiet hours');
 });
 
-it('shows active rules on the HOA rules tab and keeps setup on the admin side', function (): void {
+it('lets committee approve or discard draft rules', function (): void {
+    $committee = rulesUser(['rules.view', 'rules.approve']);
+
+    $rule = HoaRule::query()->create([
+        'category' => 'Conduct',
+        'title' => 'Pet etiquette',
+        'description' => 'Pets must be supervised in common areas.',
+        'effective_date' => '2026-08-01',
+        'status' => HoaRule::STATUS_DRAFT,
+    ]);
+
+    $discardedRule = HoaRule::query()->create([
+        'category' => 'Conduct',
+        'title' => 'Draft parking update',
+        'description' => 'Draft only.',
+        'effective_date' => '2026-08-01',
+        'status' => HoaRule::STATUS_DRAFT,
+    ]);
+
+    Livewire::actingAs($committee)
+        ->test(ManageHoaRules::class)
+        ->call('approve', $rule->id)
+        ->call('discard', $discardedRule->id)
+        ->assertHasNoErrors();
+
+    expect($rule->refresh()->status)->toBe(HoaRule::STATUS_APPROVED)
+        ->and($discardedRule->refresh()->status)->toBe(HoaRule::STATUS_DISCARD)
+        ->and($rule->versions)->toHaveCount(1)
+        ->and($discardedRule->versions)->toHaveCount(1);
+});
+
+it('shows only approved rules on the HOA rules tab and keeps setup on the admin side', function (): void {
     $resident = rulesUser(['rules.view']);
     $admin = rulesUser(['rules.view', 'rules.create', 'rules.update']);
     $admin->assignRole(Role::findOrCreate('hoa-admin', 'web'));
@@ -50,7 +81,7 @@ it('shows active rules on the HOA rules tab and keeps setup on the admin side', 
         'title' => 'Pet etiquette',
         'description' => 'Pets must be supervised in common areas.',
         'effective_date' => '2026-08-01',
-        'status' => HoaRule::STATUS_ACTIVE,
+        'status' => HoaRule::STATUS_APPROVED,
     ]);
 
     HoaRule::query()->create([
@@ -61,11 +92,20 @@ it('shows active rules on the HOA rules tab and keeps setup on the admin side', 
         'status' => HoaRule::STATUS_DRAFT,
     ]);
 
+    HoaRule::query()->create([
+        'category' => 'Security',
+        'title' => 'Discarded gate rule',
+        'description' => 'Discarded only.',
+        'effective_date' => '2026-08-02',
+        'status' => HoaRule::STATUS_DISCARD,
+    ]);
+
     $this->actingAs($resident)
         ->get(route('rules.index'))
         ->assertOk()
         ->assertSee('Pet etiquette')
         ->assertDontSee('Draft parking update')
+        ->assertDontSee('Discarded gate rule')
         ->assertDontSee('New rule');
 
     $this->actingAs($admin)
@@ -74,21 +114,30 @@ it('shows active rules on the HOA rules tab and keeps setup on the admin side', 
         ->assertSee('New rule');
 });
 
-it('downloads a printable pdf of active rules', function (): void {
+it('downloads a printable pdf of approved rules only', function (): void {
     $user = rulesUser(['rules.view']);
 
-    HoaRule::query()->create([
-        'category' => 'Security',
-        'title' => 'Gate access',
-        'description' => 'Access codes may not be shared.',
-        'effective_date' => '2026-08-01',
-        'status' => HoaRule::STATUS_ACTIVE,
-    ]);
+    foreach ([
+        [HoaRule::STATUS_APPROVED, 'Gate access'],
+        [HoaRule::STATUS_DRAFT, 'Draft parking update'],
+        [HoaRule::STATUS_DISCARD, 'Discarded access rule'],
+    ] as [$status, $title]) {
+        HoaRule::query()->create([
+            'category' => 'Security',
+            'title' => $title,
+            'description' => $title.' description.',
+            'effective_date' => '2026-08-01',
+            'status' => $status,
+        ]);
+    }
 
     $this->actingAs($user)
         ->get(route('rules.pdf'))
         ->assertOk()
-        ->assertHeader('Content-Type', 'application/pdf');
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertSee('Gate access', false)
+        ->assertDontSee('Draft parking update', false)
+        ->assertDontSee('Discarded access rule', false);
 });
 
 function rulesUser(array $permissions): User

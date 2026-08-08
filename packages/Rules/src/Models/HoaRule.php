@@ -27,16 +27,16 @@ class HoaRule extends Model
 
     public const STATUS_DRAFT = 'draft';
 
-    public const STATUS_ACTIVE = 'active';
+    public const STATUS_APPROVED = 'approved';
 
-    public const STATUS_ARCHIVED = 'archived';
+    public const STATUS_DISCARD = 'discard';
 
     public static function statuses(): array
     {
         return [
             self::STATUS_DRAFT => 'Draft',
-            self::STATUS_ACTIVE => 'Active',
-            self::STATUS_ARCHIVED => 'Archived',
+            self::STATUS_APPROVED => 'Approved',
+            self::STATUS_DISCARD => 'Discard',
         ];
     }
 
@@ -88,6 +88,11 @@ class HoaRule extends Model
         }
 
         return $query->where('status', $status);
+    }
+
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_APPROVED);
     }
 
     public function versions(): HasMany

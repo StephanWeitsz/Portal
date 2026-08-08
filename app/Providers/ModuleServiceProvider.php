@@ -10,7 +10,6 @@ use Packages\Documents\Providers\DocumentsServiceProvider;
 use Packages\Events\Providers\EventsServiceProvider;
 use Packages\Finance\Providers\FinanceServiceProvider;
 use Packages\Households\Providers\HouseholdsServiceProvider;
-use Packages\Identity\Providers\IdentityServiceProvider;
 use Packages\Incidents\Providers\IncidentsServiceProvider;
 use Packages\Marketplace\Providers\MarketplaceServiceProvider;
 use Packages\Notifications\Providers\NotificationsServiceProvider;
@@ -18,7 +17,6 @@ use Packages\Occupancy\Providers\OccupancyServiceProvider;
 use Packages\Ownerships\Providers\OwnershipsServiceProvider;
 use Packages\Posts\Providers\PostsServiceProvider;
 use Packages\Properties\Providers\PropertiesServiceProvider;
-use Packages\Pwa\Providers\PwaServiceProvider;
 use Packages\Queries\Providers\QueriesServiceProvider;
 use Packages\Rules\Providers\RulesServiceProvider;
 use Packages\Vehicles\Providers\VehiclesServiceProvider;
@@ -27,7 +25,6 @@ class ModuleServiceProvider extends ServiceProvider
 {
     /** @var array<class-string<ServiceProvider>> */
     private array $moduleProviders = [
-        IdentityServiceProvider::class,
         HouseholdsServiceProvider::class,
         PropertiesServiceProvider::class,
         OwnershipsServiceProvider::class,
@@ -45,7 +42,6 @@ class ModuleServiceProvider extends ServiceProvider
         DocumentsServiceProvider::class,
         CommitteeServiceProvider::class,
         AuditServiceProvider::class,
-        PwaServiceProvider::class,
     ];
 
     public function register(): void

@@ -32,6 +32,11 @@ class HoaRulePolicy
         return $user->can('rules.delete');
     }
 
+    public function approve(User $user, HoaRule $rule): bool
+    {
+        return $user->can('rules.approve');
+    }
+
     public function print(User $user): bool
     {
         return $user->can('rules.view');
