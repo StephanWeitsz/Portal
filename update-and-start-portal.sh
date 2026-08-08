@@ -19,4 +19,4 @@ if [[ -f package.json ]]; then
     npm install
 fi
 
-exec "$APP_DIR/start-portal.sh"
+exec bash "$APP_DIR/start-portal.sh"

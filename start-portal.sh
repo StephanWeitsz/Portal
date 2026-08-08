@@ -18,9 +18,19 @@ fi
 sudo systemctl status mariadb --no-pager
 
 if [[ "$RUN_BUILD" == "1" ]]; then
+    echo "Building Database assets..."
+    php artisan migrate:refresh --seed
+    php artisan properties:import ./storage/app/private/properties.csv --fresh
+    php artisan households:import ./storage/app/private/households.csv --fresh
+fi
+
+if [[ "$RUN_BUILD" == "1" ]]; then
     echo "Building frontend assets..."
     npm run build
 fi
+
+echo "Clearing Laravel caches..."
+php artisan optimizer:clear
 
 echo "Starting Laravel server at http://${HOST}:${PORT}"
 php artisan serve --host="$HOST" --port="$PORT"

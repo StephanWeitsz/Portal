@@ -1,1 +1,23 @@
-sudo systemctl status mariadb
+open power shell
+
+mkdir c:\vrphoa
+cd vrphoa
+mkdir wsl
+
+copy .tar file to wsl folder
+
+git clone https://github.com/StephanWeitsz/Portal.git c:\vrphoa\portal
+
+run wsl_build.bat
+
+in Distro
+
+./update-and-start-portal.sh
+
+ > sudo systemctl status MariaDB
+ > php artisan migrate:refresh --seed
+ > php artisan properties:import ./storage/app/private/properties.csv --fresh
+ > php artisan households:import ./storage/app/private/households.csv --fresh
+ > npm run build
+ > php artisan optimizer:clear
+ > php artisan serv
