@@ -21,7 +21,7 @@ class OwnershipsService extends BaseService implements OwnershipsServiceContract
     public function create(OwnershipsData $data): ServiceResult
     {
         $ownership = Ownership::create($this->attributes($data));
-        $this->ensureHouseholdExistsForProperty($ownership);
+        $this->syncOwnerHousehold($ownership);
 
         OwnershipsEvent::dispatch($ownership->id, 'created', $ownership->property_id);
 
@@ -30,8 +30,12 @@ class OwnershipsService extends BaseService implements OwnershipsServiceContract
 
     public function update(Ownership $ownership, OwnershipsData $data): ServiceResult
     {
+        $previousOwnerId = $ownership->owner_id;
+        $previousPropertyId = $ownership->property_id;
+
         $ownership->update($this->attributes($data));
-        $this->ensureHouseholdExistsForProperty($ownership);
+        $this->syncOwnerHousehold($ownership);
+        $this->syncPreviousOwnerHousehold($previousOwnerId, $previousPropertyId, $ownership);
 
         OwnershipsEvent::dispatch($ownership->id, 'updated', $ownership->property_id);
 
@@ -41,6 +45,7 @@ class OwnershipsService extends BaseService implements OwnershipsServiceContract
     public function end(Ownership $ownership, ?string $endDate = null): ServiceResult
     {
         $ownership->update(['end_date' => $endDate ?? now()->toDateString()]);
+        $this->syncOwnerHousehold($ownership);
 
         OwnershipsEvent::dispatch($ownership->id, 'ended', $ownership->property_id);
 
@@ -51,8 +56,10 @@ class OwnershipsService extends BaseService implements OwnershipsServiceContract
     {
         $propertyId = $ownership->property_id;
         $ownershipId = $ownership->id;
+        $ownerId = $ownership->owner_id;
 
         $ownership->delete();
+        $this->syncOwnerHouseholdByIds($ownerId, $propertyId);
 
         OwnershipsEvent::dispatch($ownershipId, 'deleted', $propertyId);
 
@@ -91,20 +98,82 @@ class OwnershipsService extends BaseService implements OwnershipsServiceContract
         ];
     }
 
-    private function ensureHouseholdExistsForProperty(Ownership $ownership): void
+    private function syncOwnerHousehold(Ownership $ownership): void
     {
-        if (! $ownership->property_id) {
+        if (! $ownership->owner_id || ! $ownership->property_id) {
             return;
         }
 
-        if (Household::query()->where('property_id', $ownership->property_id)->exists()) {
+        $this->syncOwnerHouseholdByIds($ownership->owner_id, $ownership->property_id);
+    }
+
+    private function syncPreviousOwnerHousehold(int $ownerId, int $propertyId, Ownership $currentOwnership): void
+    {
+        if ($ownerId === $currentOwnership->owner_id && $propertyId === $currentOwnership->property_id) {
             return;
         }
 
-        $property = Property::query()->find($ownership->property_id);
+        $this->syncOwnerHouseholdByIds($ownerId, $propertyId);
+    }
 
-        Household::query()->create([
-            'property_id' => $ownership->property_id,
+    private function syncOwnerHouseholdByIds(int $ownerId, int $propertyId): void
+    {
+        $household = $this->householdForProperty($propertyId);
+
+        $hasCurrentOwnership = Ownership::query()
+            ->where('owner_id', $ownerId)
+            ->where('property_id', $propertyId)
+            ->whereNull('end_date')
+            ->exists();
+
+        if ($hasCurrentOwnership) {
+            if ($household->primary_contact_id === null) {
+                $household->update(['primary_contact_id' => $ownerId]);
+            }
+
+            $household->users()->syncWithoutDetaching([
+                $ownerId => ['relationship' => 'owner', 'is_primary' => $household->primary_contact_id === $ownerId],
+            ]);
+
+            return;
+        }
+
+        $member = $household->users()->whereKey($ownerId)->first();
+
+        if ($member?->pivot?->relationship === 'owner') {
+            $household->users()->detach($ownerId);
+        }
+
+        if ($household->primary_contact_id === $ownerId) {
+            $nextOwnerId = Ownership::query()
+                ->where('property_id', $propertyId)
+                ->whereNull('end_date')
+                ->where('owner_id', '!=', $ownerId)
+                ->orderByDesc('ownership_percentage')
+                ->value('owner_id');
+
+            $household->update(['primary_contact_id' => $nextOwnerId]);
+
+            if ($nextOwnerId) {
+                $household->users()->syncWithoutDetaching([
+                    $nextOwnerId => ['relationship' => 'owner', 'is_primary' => true],
+                ]);
+            }
+        }
+    }
+
+    private function householdForProperty(int $propertyId): Household
+    {
+        $household = Household::query()->where('property_id', $propertyId)->first();
+
+        if ($household) {
+            return $household;
+        }
+
+        $property = Property::query()->find($propertyId);
+
+        return Household::query()->create([
+            'property_id' => $propertyId,
             'household_name' => $this->householdName($property),
             'payment_status' => 'current',
             'primary_contact_id' => null,

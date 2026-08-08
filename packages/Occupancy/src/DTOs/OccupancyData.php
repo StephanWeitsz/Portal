@@ -14,5 +14,11 @@ readonly class OccupancyData extends DataTransferObject
         public ?string $start_date = null,
         public ?string $end_date = null,
         public string $status = 'tenant',
+        public ?string $occupant_name = null,
+        public ?string $occupant_email = null,
+        public ?string $occupant_phone = null,
+        public ?string $occupant_id_number = null,
+        public ?string $occupant_relationship = null,
+        public ?string $occupant_notes = null,
     ) {}
 }

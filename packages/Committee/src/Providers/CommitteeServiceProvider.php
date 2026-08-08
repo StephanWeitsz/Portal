@@ -2,9 +2,12 @@
 
 namespace Packages\Committee\Providers;
 
-use Packages\Core\Support\AbstractModuleServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Packages\Committee\Contracts\CommitteeServiceContract;
+use Packages\Committee\Models\CommitteeMemberProfile;
+use Packages\Committee\Policies\CommitteePolicy;
 use Packages\Committee\Services\CommitteeService;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 
 class CommitteeServiceProvider extends AbstractModuleServiceProvider
 {
@@ -15,5 +18,12 @@ class CommitteeServiceProvider extends AbstractModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(CommitteeServiceContract::class, CommitteeService::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(CommitteeMemberProfile::class, CommitteePolicy::class);
     }
 }

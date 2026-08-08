@@ -13,9 +13,27 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('admin.users.index', ['users' => User::with('roles')->latest()->paginate(20)]);
+        $search = trim((string) $request->query('search', ''));
+
+        $users = User::query()
+            ->with('roles')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhereHas('roles', fn ($query) => $query->where('name', 'like', "%{$search}%"));
+                });
+            })
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.users.index', [
+            'users' => $users,
+            'search' => $search,
+        ]);
     }
 
     public function create(): View

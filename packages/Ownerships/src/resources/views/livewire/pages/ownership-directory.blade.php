@@ -22,8 +22,10 @@
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
                 <label class="block text-sm font-medium">
                     {{ __('Owner') }}
-                    <select wire:model="owner_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
-                        <option value="">{{ __('Select owner') }}</option>
+                    <select wire:model="owner_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required @disabled(! $canViewAllCommunityData)>
+                        @if ($canViewAllCommunityData)
+                            <option value="">{{ __('Select owner') }}</option>
+                        @endif
                         @foreach ($users as $user)
                             <option value="{{ $user->id }}">{{ $user->name }} - {{ $user->email }}</option>
                         @endforeach
@@ -34,7 +36,9 @@
                 <label class="block text-sm font-medium">
                     {{ __('Property') }}
                     <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
-                        <option value="">{{ __('Select property') }}</option>
+                        @if ($canViewAllCommunityData)
+                            <option value="">{{ __('Select property') }}</option>
+                        @endif
                         @foreach ($properties as $property)
                             <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
                         @endforeach

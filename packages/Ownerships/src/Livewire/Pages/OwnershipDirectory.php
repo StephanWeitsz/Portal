@@ -5,6 +5,7 @@ namespace Packages\Ownerships\Livewire\Pages;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Packages\Ownerships\Contracts\OwnershipsServiceContract;
@@ -39,9 +40,10 @@ class OwnershipDirectory extends Component
     {
         return view('ownerships::livewire.pages.ownership-directory', [
             'ownerships' => $this->ownershipQuery()->get(),
-            'properties' => Property::query()->orderBy('property_number')->orderBy('street')->get(),
-            'users' => User::query()->orderBy('name')->get(),
+            'properties' => $this->propertyQuery()->get(),
+            'users' => $this->userQuery()->get(),
             'linkedPropertyIds' => auth()->user()?->linkedPropertyIds() ?? collect(),
+            'canViewAllCommunityData' => auth()->user()?->canViewAllCommunityData() ?? false,
         ]);
     }
 
@@ -56,6 +58,9 @@ class OwnershipDirectory extends Component
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'ownership_percentage' => ['required', 'numeric', 'min:0.01', 'max:100'],
         ]);
+
+        $this->authorizeLinkedProperty((int) $data['property_id']);
+        $this->authorizeLinkedOwner((int) $data['owner_id']);
 
         $ownershipData = new OwnershipsData(
             owner_id: $data['owner_id'],
@@ -120,8 +125,10 @@ class OwnershipDirectory extends Component
         $this->resetValidation();
 
         $this->editingId = null;
-        $this->owner_id = null;
-        $this->property_id = null;
+        $this->owner_id = auth()->user()?->canViewAllCommunityData() ? null : auth()->id();
+        $this->property_id = auth()->user()?->canViewAllCommunityData()
+            ? null
+            : auth()->user()?->linkedPropertyIds()->first();
         $this->start_date = now()->toDateString();
         $this->end_date = null;
         $this->ownership_percentage = 100;
@@ -138,5 +145,45 @@ class OwnershipDirectory extends Component
         }
 
         return $query;
+    }
+
+    private function propertyQuery()
+    {
+        $query = Property::query()->orderBy('property_number')->orderBy('street');
+
+        if (! auth()->user()?->canViewAllCommunityData()) {
+            $query->whereIn('id', auth()->user()?->linkedPropertyIds() ?? []);
+        }
+
+        return $query;
+    }
+
+    private function userQuery()
+    {
+        if (! auth()->user()?->canViewAllCommunityData()) {
+            return User::query()->whereKey(auth()->id())->orderBy('name');
+        }
+
+        return User::query()->orderBy('name');
+    }
+
+    private function authorizeLinkedProperty(int $propertyId): void
+    {
+        if (auth()->user()?->canViewAllCommunityData()) {
+            return;
+        }
+
+        abort_unless((auth()->user()?->linkedPropertyIds() ?? collect())->contains($propertyId), 403);
+    }
+
+    private function authorizeLinkedOwner(int $ownerId): void
+    {
+        if (auth()->user()?->canViewAllCommunityData() || $ownerId === auth()->id()) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'owner_id' => 'You can only manage your own ownership record.',
+        ]);
     }
 }

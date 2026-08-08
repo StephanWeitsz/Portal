@@ -10,6 +10,12 @@
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
+            <flux:sidebar.group :heading="__('Portal')" class="grid">
+                <flux:navbar.item icon="" :href="route('home')" :current="request()->routeIs('homepage')" wire:navigate>
+                    {{ __('Back') }}
+                </flux:navbar.item>
+            </flux:sidebar.group>
+            
             <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('Platform')" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
@@ -28,6 +34,7 @@
                         </flux:sidebar.item>
                     @endcan
 
+                    {{--
                     @can('vehicles.approve')
                         @if (Route::has('admin.vehicles.index'))
                             <flux:sidebar.item icon="shield-check" :href="route('admin.vehicles.index')" :current="request()->routeIs('admin.vehicles.*')" wire:navigate>
@@ -35,7 +42,7 @@
                             </flux:sidebar.item>
                         @endif
                     @endcan
-
+                    --}}
                     {{--
                     @can('ownerships.view')
                         <flux:sidebar.item icon="home-modern" :href="route('ownerships.index')" :current="request()->routeIs('ownerships.*')" wire:navigate>
@@ -80,6 +87,7 @@
                             ['route' => 'admin.occupancy.index', 'pattern' => 'admin.occupancy.*', 'icon' => 'users', 'label' => __('Residents')],
                             ['route' => 'admin.ownerships.index', 'pattern' => 'admin.ownerships.*', 'icon' => 'home-modern', 'label' => __('Ownerships')],
                             ['route' => 'admin.vehicles.index', 'pattern' => 'admin.vehicles.*', 'icon' => 'truck', 'label' => __('Vehicles')],
+                            ['route' => 'admin.committee.index', 'pattern' => 'admin.committee.*', 'icon' => 'shield-check', 'label' => __('Committee')],
                             ['route' => 'admin.posts.index', 'pattern' => 'admin.posts.*', 'icon' => 'queue-list', 'label' => __('Posts')],
                             ['route' => 'admin.communications.index', 'pattern' => 'admin.communications.*', 'icon' => 'queue-list', 'label' => __('Communication')],
                             ['route' => 'admin.rules.index', 'pattern' => 'admin.rules.*', 'icon' => 'book-open-text', 'label' => __('HOA rules')],

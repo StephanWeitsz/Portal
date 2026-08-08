@@ -46,7 +46,9 @@ return new class extends Migration
             });
         }
 
-        Schema::dropIfExists('occupants');
+        if (Schema::hasTable('occupants') && ! Schema::hasTable('occupancies')) {
+            Schema::dropIfExists('occupants');
+        }
     }
 
     private function backfillOccupants(): void

@@ -50,7 +50,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (Schema::hasTable('occupants') && Schema::hasColumn('occupants', 'household_id')) {
+        if (Schema::hasTable('occupants') && Schema::hasColumn('occupants', 'household_id') && ! Schema::hasTable('occupancies')) {
             Schema::table('occupants', function (Blueprint $table): void {
                 $table->dropConstrainedForeignId('household_id');
             });

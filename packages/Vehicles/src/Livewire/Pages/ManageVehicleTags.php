@@ -198,7 +198,11 @@ class ManageVehicleTags extends Component
 
     private function occupantScopeQuery()
     {
-        $query = Occupant::query()->whereNotNull('household_id');
+        $query = Occupant::query()
+            ->whereNotNull('household_id')
+            ->whereHas('occupancies', function ($occupancies): void {
+                $occupancies->whereNull('end_date');
+            });
 
         if (! auth()->user()?->canViewAllCommunityData()) {
             $query->whereHas('household', function ($households): void {

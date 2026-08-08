@@ -124,14 +124,16 @@
                                     <input wire:model="tagFeeAmount" type="number" min="0" step="0.01" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                                     @error('tagFeeAmount') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
                                 </label>
-                                <button type="submit" class="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Mark complete</button>
+                                <button type="submit" class="rounded-md border border-zinc-300 m-2 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Mark complete</button>
                             </form>
                         @endif
                     @endcan
 
-                    @can('downloadConfirmation', $selectedApplication)
-                        <a href="{{ route('vehicles.tags.confirmation', $selectedApplication) }}" class="inline-flex rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Download confirmation</a>
-                    @endcan
+                    @if($selectedApplication->state->label() == "Approved")
+                        @can('downloadConfirmation', $selectedApplication)
+                            <a href="{{ route('vehicles.tags.confirmation', $selectedApplication) }}" class="inline-flex rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Download confirmation</a>
+                        @endcan
+                    @endif
                 </div>
             @else
                 <div class="text-sm text-zinc-500">Select an application to review details.</div>

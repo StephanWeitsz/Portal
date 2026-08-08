@@ -9,7 +9,13 @@
 
             <x-app-logo href="{{ route('dashboard') }}" wire:navigate />
 
+
             <flux:navbar class="-mb-px max-lg:hidden">
+
+                <flux:navbar.item icon="layout-grid" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>
+                    {{ __('Home') }}
+                </flux:navbar.item>
+
                 <flux:navbar.item icon="layout-grid" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                     {{ __('Dashboard') }}
                 </flux:navbar.item>
@@ -71,7 +77,7 @@
                 <flux:sidebar.group :heading="__('Platform')">
                     <flux:sidebar.item icon="layout-grid" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard')  }}
-                    </flux:sidebar.item>
+                    </flux:sidebar.item>                   
 
                     @hasanyrole('super-admin|hoa-admin|managing-agent')
                         <flux:sidebar.item icon="shield-check" :href="route('admin.dashboard')" :current="request()->routeIs('admin.*')" wire:navigate>

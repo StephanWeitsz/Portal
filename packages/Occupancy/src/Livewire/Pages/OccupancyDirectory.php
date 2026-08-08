@@ -6,14 +6,11 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Packages\Households\Models\Household;
 use Packages\Occupancy\Contracts\OccupancyServiceContract;
 use Packages\Occupancy\DTOs\OccupancyData;
 use Packages\Occupancy\Models\Occupancy;
-use Packages\Occupancy\Models\Occupant;
 use Packages\Properties\Models\Property;
 
 #[Title('Residents')]
@@ -107,17 +104,21 @@ class OccupancyDirectory extends Component
         $this->authorizeLinkedProperty((int) $data['property_id']);
         $this->authorizeLinkedUser($data['resident_id'] ?? null);
 
-        $occupancy = $this->editingId ? $this->occupancyQuery()->findOrFail($this->editingId) : null;
-        $occupant = $this->saveOccupant($occupancy?->occupant, (int) $data['property_id']);
-
         $occupancyData = new OccupancyData(
-            occupant_id: $occupant->id,
-            resident_id: $occupant->user_id,
+            resident_id: $data['resident_id'] ?? null,
             property_id: $data['property_id'],
             start_date: $data['start_date'],
             end_date: $data['end_date'] ?? null,
             status: $data['status'],
+            occupant_name: $data['occupant_name'],
+            occupant_email: $data['occupant_email'] ?? null,
+            occupant_phone: $data['occupant_phone'] ?? null,
+            occupant_id_number: $data['occupant_id_number'] ?? null,
+            occupant_relationship: $data['occupant_relationship'] ?? null,
+            occupant_notes: $data['occupant_notes'] ?? null,
         );
+
+        $occupancy = $this->editingId ? $this->occupancyQuery()->findOrFail($this->editingId) : null;
 
         $result = $occupancy
             ? app(OccupancyServiceContract::class)->update($occupancy, $occupancyData)
@@ -206,47 +207,6 @@ class OccupancyDirectory extends Component
         ];
     }
 
-    private function saveOccupant(?Occupant $existingOccupant = null, ?int $propertyId = null): Occupant
-    {
-        $householdId = $this->householdIdForProperty($propertyId);
-        $attributes = [
-            'household_id' => $householdId,
-            'user_id' => $this->resident_id,
-            'name' => $this->occupant_name,
-            'email' => $this->occupant_email,
-            'phone' => $this->occupant_phone,
-            'id_number' => $this->occupant_id_number,
-            'relationship' => $this->occupant_relationship,
-            'notes' => $this->occupant_notes,
-        ];
-
-        if ($existingOccupant) {
-            $existingOccupant->update($attributes);
-
-            return $existingOccupant->refresh();
-        }
-
-        if ($this->resident_id !== null) {
-            $linkedOccupant = Occupant::query()->where('user_id', $this->resident_id)->first();
-
-            if ($linkedOccupant) {
-                if ($linkedOccupant->household_id !== null && $linkedOccupant->household_id !== $householdId) {
-                    throw ValidationException::withMessages([
-                        'resident_id' => 'This portal user is already linked to another household.',
-                    ]);
-                }
-
-                if ($linkedOccupant->household_id === null) {
-                    $linkedOccupant->update(['household_id' => $householdId]);
-                }
-
-                return $linkedOccupant->refresh();
-            }
-        }
-
-        return Occupant::query()->create($attributes);
-    }
-
     private function occupancyQuery()
     {
         $query = Occupancy::query()
@@ -320,27 +280,5 @@ class OccupancyDirectory extends Component
         }
 
         abort_unless($userId === auth()->id(), 403);
-    }
-
-    private function householdIdForProperty(?int $propertyId): ?int
-    {
-        if (! $propertyId) {
-            return null;
-        }
-
-        $householdId = Household::query()->where('property_id', $propertyId)->value('id');
-
-        if ($householdId) {
-            return $householdId;
-        }
-
-        $property = Property::query()->find($propertyId);
-
-        return Household::query()->create([
-            'property_id' => $propertyId,
-            'household_name' => $property ? trim("{$property->property_number} {$property->street} Household") : 'Property Household',
-            'payment_status' => 'current',
-            'primary_contact_id' => null,
-        ])->id;
     }
 }

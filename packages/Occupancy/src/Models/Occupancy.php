@@ -8,12 +8,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Packages\Audit\Concerns\LogsAuditActivity;
 use Packages\Properties\Models\Property;
 
 #[Fillable(['occupant_id', 'resident_id', 'property_id', 'start_date', 'end_date', 'status'])]
 class Occupancy extends Model
 {
-    use HasFactory, SoftDeletes;
+    protected string $auditLogName = 'occupancy';
+
+    protected array $auditLogAttributes = ['occupant_id', 'resident_id', 'property_id', 'start_date', 'end_date', 'status'];
+
+    use HasFactory, LogsAuditActivity, SoftDeletes;
 
     protected function casts(): array
     {
