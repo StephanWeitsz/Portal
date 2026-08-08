@@ -3,11 +3,12 @@
 namespace App\Services\Billing;
 
 use App\Models\BillingAccount;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 class AccountAgingService
 {
-    public function agingForAccount(BillingAccount $account, ?Carbon $asOf = null): array
+    public function agingForAccount(BillingAccount $account, ?CarbonInterface $asOf = null): array
     {
         $asOf ??= now();
         $buckets = ['current' => 0.0, 'days_30' => 0.0, 'days_60' => 0.0, 'days_90' => 0.0, 'days_120_plus' => 0.0, 'total' => 0.0];
@@ -30,7 +31,7 @@ class AccountAgingService
         return $buckets;
     }
 
-    public function portfolioAging(?Carbon $asOf = null): array
+    public function portfolioAging(?CarbonInterface $asOf = null): array
     {
         $totals = ['current' => 0.0, 'days_30' => 0.0, 'days_60' => 0.0, 'days_90' => 0.0, 'days_120_plus' => 0.0, 'total' => 0.0];
 

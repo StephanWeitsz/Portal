@@ -192,7 +192,7 @@ class ManageTickets extends Component
     {
         $query = QueryTicket::query();
 
-        if (! auth()->user()->can('queries.update')) {
+        if (! $this->canManageQueries()) {
             $query->where('resident_id', auth()->id());
         }
 
@@ -201,6 +201,13 @@ class ManageTickets extends Component
         }
 
         return $query;
+    }
+
+    private function canManageQueries(): bool
+    {
+        $user = auth()->user();
+
+        return (bool) ($user?->can('queries.assign') || $user?->can('queries.close') || $user?->can('queries.delete'));
     }
 
     private function staffUsers()

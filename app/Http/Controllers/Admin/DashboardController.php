@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Packages\Posts\Models\CommunityPost;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Packages\Households\Models\Household;
+use Packages\Incidents\Models\IncidentReport;
+use Packages\Posts\Models\CommunityPost;
 use Packages\Properties\Models\Property;
 use Packages\Queries\Models\QueryTicket;
 use Packages\Vehicles\Models\VehicleTagApplication;
@@ -25,6 +26,7 @@ class DashboardController extends Controller
             'postsCount' => CommunityPost::count(),
             'publicPostsCount' => CommunityPost::where('visibility', 'public')->count(),
             'queriesCount' => QueryTicket::count(),
+            'incidentsCount' => IncidentReport::count(),
             'vehiclesPendingCount' => VehicleTagApplication::where('state', Pending::$name)->count(),
         ]);
     }

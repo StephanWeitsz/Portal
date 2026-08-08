@@ -22,6 +22,11 @@ class MarketplaceAds extends Component
 
     public string $selectionNote = '';
 
+    public function mount(): void
+    {
+        abort_unless(auth()->user()?->can('marketplace.view'), 403);
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -29,6 +34,8 @@ class MarketplaceAds extends Component
 
     public function selectAd(int $adId, MarketplaceService $marketplace): void
     {
+        abort_unless(auth()->user()?->can('marketplace.create'), 403);
+
         $ad = CommunityPost::query()->findOrFail($adId);
 
         $this->validate([
@@ -49,6 +56,8 @@ class MarketplaceAds extends Component
 
     public function removeSelection(int $adId, MarketplaceService $marketplace): void
     {
+        abort_unless(auth()->user()?->can('marketplace.update'), 403);
+
         $ad = CommunityPost::query()->findOrFail($adId);
 
         $marketplace->removeSelection($ad, auth()->user());

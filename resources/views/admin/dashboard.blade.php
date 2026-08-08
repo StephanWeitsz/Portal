@@ -13,6 +13,7 @@
             ['Posts', $postsCount, route('admin.posts.index'), 'Manage notices and post content.'],
             ['Public notices', $publicPostsCount, route('admin.communications.index'), 'Control what non-members can see.'],
             ['Queries', $queriesCount, route('queries.index'), 'Track resident tickets and responses.'],
+            ['Incidents', $incidentsCount, route('incidents.index'), 'Review the operational incident register.'],
         ] as [$label, $count, $href, $description])
             <a href="{{ $href }}" class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500">
                 <div class="text-3xl font-semibold">{{ $count }}</div>

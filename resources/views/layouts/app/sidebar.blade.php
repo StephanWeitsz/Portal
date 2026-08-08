@@ -58,20 +58,42 @@
                         </flux:sidebar.item>
                     @endcan
 
+                    @can('incidents.view')
+                        <flux:sidebar.item icon="shield-exclamation" :href="route('incidents.index')" :current="request()->routeIs('incidents.*')" wire:navigate>
+                            {{ __('Incidents') }}
+                        </flux:sidebar.item>
+                    @endcan
+
                     @can('events.view')
                         <flux:sidebar.item icon="calendar-days" :href="route('events.index')" :current="request()->routeIs('events.*')" wire:navigate>
                             {{ __('Events') }}
                         </flux:sidebar.item>
                     @endcan
 
-                    <flux:sidebar.item icon="shopping-bag" :href="route('marketplace.index')" :current="request()->routeIs('marketplace.*')" wire:navigate>
-                        {{ __('Marketplace') }}
-                    </flux:sidebar.item>
+                    @can('marketplace.view')
+                        <flux:sidebar.item icon="shopping-bag" :href="route('marketplace.index')" :current="request()->routeIs('marketplace.*')" wire:navigate>
+                            {{ __('Marketplace') }}
+                        </flux:sidebar.item>
+                    @endcan
 
                     @can('rules.view')
                         <flux:sidebar.item icon="book-open-text" :href="route('rules.index')" :current="request()->routeIs('rules.*')" wire:navigate>
                             {{ __('HOA rules') }}
                         </flux:sidebar.item>
+                    @endcan
+
+                    @can('documents.view')
+                        <flux:sidebar.item icon="folder-git-2" :href="route('documents.index')" :current="request()->routeIs('documents.*')" wire:navigate>
+                            {{ __('Documents') }}
+                        </flux:sidebar.item>
+                    @endcan
+
+                    @can('finance.view')
+                        @if (Route::has('finance.index'))
+                            <flux:sidebar.item icon="banknotes" :href="route('finance.index', ['tab' => 'payments'])" :current="request()->routeIs('finance.*') && request('tab') === 'payments'" wire:navigate>
+                                {{ __('Payments') }}
+                            </flux:sidebar.item>
+                        @endif
                     @endcan
 
                 </flux:sidebar.group>
@@ -91,9 +113,10 @@
                             ['route' => 'admin.posts.index', 'pattern' => 'admin.posts.*', 'icon' => 'queue-list', 'label' => __('Posts')],
                             ['route' => 'admin.communications.index', 'pattern' => 'admin.communications.*', 'icon' => 'queue-list', 'label' => __('Communication')],
                             ['route' => 'admin.rules.index', 'pattern' => 'admin.rules.*', 'icon' => 'book-open-text', 'label' => __('HOA rules')],
-                            ['route' => 'admin.audit.index', 'pattern' => 'admin.audit.*', 'icon' => 'queue-list', 'label' => __('Audit')],
+                            ['route' => 'finance.index', 'pattern' => 'finance.*', 'icon' => 'banknotes', 'label' => __('Financials'), 'can' => 'finance.view'],
+                            ['route' => 'admin.audit.index', 'pattern' => 'admin.audit.*', 'icon' => 'queue-list', 'label' => __('Audit'), 'can' => 'audit.view'],
                         ] as $adminItem)
-                            @if (Route::has($adminItem['route']))
+                            @if (Route::has($adminItem['route']) && (! isset($adminItem['can']) || auth()->user()?->can($adminItem['can'])))
                                 <flux:sidebar.item
                                     :icon="$adminItem['icon']"
                                     :href="route($adminItem['route'])"

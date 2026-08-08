@@ -21,6 +21,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Packages\Audit\Concerns\LogsAuditActivity;
 use Packages\Committee\Models\CommitteeMemberProfile;
 use Packages\Households\Models\Household;
+use Packages\Incidents\Models\IncidentReport;
 use Packages\Occupancy\Models\Occupancy;
 use Packages\Occupancy\Models\Occupant;
 use Packages\Ownerships\Models\Ownership;
@@ -99,6 +100,16 @@ class User extends Authenticatable implements PasskeyUser
     public function assignedQueryTickets(): HasMany
     {
         return $this->hasMany(QueryTicket::class, 'assigned_to_id');
+    }
+
+    public function incidentReports(): HasMany
+    {
+        return $this->hasMany(IncidentReport::class, 'reported_by_id');
+    }
+
+    public function assignedIncidentReports(): HasMany
+    {
+        return $this->hasMany(IncidentReport::class, 'assigned_to_id');
     }
 
     public function committeeProfile()

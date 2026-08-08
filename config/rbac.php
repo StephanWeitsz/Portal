@@ -17,7 +17,7 @@ $modules = [
     'compliance' => ['view', 'create', 'update', 'delete', 'approve'],
     'documents' => ['view', 'create', 'update', 'delete', 'approve'],
     'committee' => ['view', 'create', 'update', 'delete', 'assign'],
-    'audit' => ['view', 'export'],
+    'audit' => ['view'],
 ];
 
 return [
@@ -63,7 +63,7 @@ return [
             'compliance.view', 'compliance.create', 'compliance.update', 'compliance.approve',
             'documents.view', 'documents.create', 'documents.update', 'documents.delete', 'documents.approve',
             'committee.view', 'committee.create', 'committee.update', 'committee.assign',
-            'audit.view', 'audit.export',
+            'audit.view',
         ],
 
         'hoa-admin' => [

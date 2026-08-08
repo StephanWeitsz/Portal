@@ -8,11 +8,31 @@ use Packages\Marketplace\Models\MarketplaceAdSelection;
 use Packages\Posts\Enums\ModerationStatus;
 use Packages\Posts\Enums\PostType;
 use Packages\Posts\Models\CommunityPost;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
 
+function marketplaceUserWithPermissions(array $permissions): User
+{
+    foreach ($permissions as $permission) {
+        Permission::findOrCreate($permission, 'web');
+    }
+
+    $role = Role::findOrCreate('marketplace-test-'.str()->random(8), 'web');
+    $role->syncPermissions($permissions);
+
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $user = User::factory()->create();
+    $user->assignRole($role);
+
+    return $user;
+}
+
 it('lets residents browse and select approved marketplace ads', function (): void {
-    $resident = User::factory()->create();
+    $resident = marketplaceUserWithPermissions(['marketplace.view', 'marketplace.create', 'marketplace.update']);
     $seller = User::factory()->create(['name' => 'Seller Resident']);
 
     $ad = CommunityPost::query()->create([
@@ -54,7 +74,7 @@ it('lets residents browse and select approved marketplace ads', function (): voi
 });
 
 it('removes a marketplace ad selection', function (): void {
-    $resident = User::factory()->create();
+    $resident = marketplaceUserWithPermissions(['marketplace.view', 'marketplace.create', 'marketplace.update']);
     $seller = User::factory()->create();
     $ad = CommunityPost::query()->create([
         'user_id' => $seller->id,

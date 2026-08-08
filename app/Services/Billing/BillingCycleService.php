@@ -17,10 +17,25 @@ class BillingCycleService
         $end = $periodEnd ? Carbon::parse($periodEnd) : $start->copy()->endOfMonth();
         $due = $dueDate ? Carbon::parse($dueDate) : $end->copy()->addDays(7);
 
-        return BillingCycle::firstOrCreate(
-            ['type' => 'monthly', 'period_start' => $start->toDateString(), 'period_end' => $end->toDateString()],
-            ['name' => $start->format('F Y').' Monthly Levies', 'due_date' => $due->toDateString(), 'levy_amount' => $defaultLevyAmount, 'metadata' => $metadata]
-        );
+        $cycle = BillingCycle::query()
+            ->where('type', 'monthly')
+            ->whereDate('period_start', $start->toDateString())
+            ->whereDate('period_end', $end->toDateString())
+            ->first();
+
+        if ($cycle !== null) {
+            return $cycle;
+        }
+
+        return BillingCycle::query()->create([
+            'type' => 'monthly',
+            'period_start' => $start->toDateString(),
+            'period_end' => $end->toDateString(),
+            'name' => $start->format('F Y').' Monthly Levies',
+            'due_date' => $due->toDateString(),
+            'levy_amount' => $defaultLevyAmount,
+            'metadata' => $metadata,
+        ]);
     }
 
     public function generateMonthlyLevies(BillingCycle $cycle): int

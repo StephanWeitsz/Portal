@@ -30,7 +30,7 @@ class PaymentAllocationService
                 $charge->balance = round((float) $charge->balance - $applied, 2);
                 $charge->status = $charge->balance <= 0 ? 'paid' : 'open';
                 $charge->save();
-                $allocations[] = ['billing_charge_id' => $charge->id, 'amount' => $applied];
+                $allocations[] = ['billing_charge_id' => $charge->id, 'amount' => (float) round($applied, 2)];
                 $remaining = round($remaining - $applied, 2);
             }
 
