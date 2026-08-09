@@ -2,8 +2,9 @@
 
 namespace Packages\Occupancy\Providers;
 
-use Packages\Core\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Packages\Core\Support\AbstractModuleServiceProvider;
+use Packages\Occupancy\Console\Commands\ImportOccupancy;
 use Packages\Occupancy\Contracts\OccupancyServiceContract;
 use Packages\Occupancy\Models\Occupancy;
 use Packages\Occupancy\Policies\OccupancyPolicy;
@@ -25,5 +26,11 @@ class OccupancyServiceProvider extends AbstractModuleServiceProvider
         parent::boot();
 
         Gate::policy(Occupancy::class, OccupancyPolicy::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                ImportOccupancy::class,
+            ]);
+        }
     }
 }

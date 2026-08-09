@@ -1,13 +1,13 @@
 <x-layouts::auth :title="__('Register')">
     <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Create an account')" :description="__('Enter your details below to create your account')" />
+        <x-auth-header :title="__('Resident application')" :description="__('Choose your property and submit your details for review')" />
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-6">
+        <form method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data" class="flex flex-col gap-6">
             @csrf
-            <!-- Name -->
+
             <flux:input
                 name="name"
                 :label="__('Name')"
@@ -19,7 +19,15 @@
                 :placeholder="__('Full name')"
             />
 
-            <!-- Email Address -->
+            <div class="block text-sm font-medium text-zinc-700 dark:text-zinc-200" data-property-search data-search-url="{{ route('register.properties.search') }}">
+                <label for="property_search">{{ __('Property') }}</label>
+                <input id="property_search" data-property-input value="{{ old('property_search') }}" autocomplete="off" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950" placeholder="{{ __('Type at least 3 letters or numbers') }}">
+                <input type="hidden" name="property_id" data-property-id value="{{ old('property_id') }}">
+                <div data-property-results class="mt-1 hidden max-h-44 overflow-auto rounded-md border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-950"></div>
+                <div data-property-empty class="mt-1 hidden rounded-md border border-zinc-200 px-3 py-2 text-sm text-zinc-500 dark:border-zinc-700">{{ __('No matching properties found.') }}</div>
+                @error('property_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </div>
+
             <flux:input
                 name="email"
                 :label="__('Email address')"
@@ -30,7 +38,51 @@
                 placeholder="email@example.com"
             />
 
-            <!-- Password -->
+            <flux:input
+                name="phone"
+                :label="__('Phone')"
+                :value="old('phone')"
+                type="text"
+                autocomplete="tel"
+                :placeholder="__('Mobile or landline')"
+            />
+
+            <flux:input
+                name="id_number"
+                :label="__('ID or passport number')"
+                :value="old('id_number')"
+                type="text"
+                :placeholder="__('Optional')"
+            />
+
+            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                {{ __('Resident relationship') }}
+                <input name="relationship" value="{{ old('relationship', 'Primary resident') }}" required class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">
+                @error('relationship') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                {{ __('Occupancy type') }}
+                <select name="occupancy_type" required class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">
+                    @foreach(['owner' => __('Owner'), 'tenant' => __('Tenant'), 'resident' => __('Resident')] as $value => $label)
+                        <option value="{{ $value }}" @selected(old('occupancy_type', 'resident') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('occupancy_type') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                {{ __('Rates account or proof of takeover') }}
+                <input name="proof_document" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp" class="mt-1 block w-full text-sm">
+                @error('proof_document') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                {{ __('Resident details') }}
+                <textarea name="application_notes" rows="4" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950" placeholder="{{ __('Add move-in date, previous owner/tenant, or other useful review notes') }}">{{ old('application_notes') }}</textarea>
+                @error('application_notes') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
             <flux:input
                 name="password"
                 :label="__('Password')"
@@ -42,7 +94,6 @@
                 viewable
             />
 
-            <!-- Confirm Password -->
             <flux:input
                 name="password_confirmation"
                 :label="__('Confirm password')"
@@ -56,7 +107,7 @@
 
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
-                    {{ __('Create account') }}
+                    {{ __('Submit for review') }}
                 </flux:button>
             </div>
         </form>
@@ -65,5 +116,63 @@
             <span>{{ __('Already have an account?') }}</span>
             <flux:link :href="route('login')" wire:navigate>{{ __('Log in') }}</flux:link>
         </div>
+
+        <script>
+            document.querySelectorAll('[data-property-search]').forEach((wrapper) => {
+                const input = wrapper.querySelector('[data-property-input]');
+                const propertyId = wrapper.querySelector('[data-property-id]');
+                const results = wrapper.querySelector('[data-property-results]');
+                const empty = wrapper.querySelector('[data-property-empty]');
+                const searchUrl = wrapper.dataset.searchUrl;
+                let timer;
+
+                const hideResults = () => {
+                    results.classList.add('hidden');
+                    empty.classList.add('hidden');
+                    results.innerHTML = '';
+                };
+
+                input.addEventListener('input', () => {
+                    propertyId.value = '';
+                    clearTimeout(timer);
+                    const query = input.value.trim();
+
+                    if (query.length < 3) {
+                        hideResults();
+                        return;
+                    }
+
+                    timer = setTimeout(async () => {
+                        const response = await fetch(`${searchUrl}?q=${encodeURIComponent(query)}`, {
+                            headers: { 'Accept': 'application/json' },
+                        });
+                        const payload = await response.json();
+                        const properties = payload.data || [];
+
+                        results.innerHTML = '';
+                        if (properties.length === 0) {
+                            results.classList.add('hidden');
+                            empty.classList.remove('hidden');
+                            return;
+                        }
+
+                        empty.classList.add('hidden');
+                        properties.forEach((property) => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'block w-full px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800';
+                            button.textContent = property.label;
+                            button.addEventListener('click', () => {
+                                input.value = property.label;
+                                propertyId.value = property.id;
+                                hideResults();
+                            });
+                            results.appendChild(button);
+                        });
+                        results.classList.remove('hidden');
+                    }, 300);
+                });
+            });
+        </script>
     </div>
 </x-layouts::auth>

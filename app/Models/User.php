@@ -29,7 +29,7 @@ use Packages\Queries\Models\QueryTicket;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'access_status'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -115,6 +115,19 @@ class User extends Authenticatable implements PasskeyUser
     public function committeeProfile()
     {
         return $this->hasOne(CommitteeMemberProfile::class);
+    }
+
+
+    public function residentApplications(): HasMany
+    {
+        return $this->hasMany(ResidentApplication::class);
+    }
+
+    public function canAccessPortal(): bool
+    {
+        return $this->access_status === 'approved'
+            || $this->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent', 'committee-member'])
+            || (! $this->residentApplications()->exists() && blank($this->access_status));
     }
 
     public function canViewAllCommunityData(): bool

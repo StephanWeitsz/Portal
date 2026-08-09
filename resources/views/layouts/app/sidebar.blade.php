@@ -103,6 +103,7 @@
                         @foreach ([
                             ['route' => 'admin.dashboard', 'pattern' => 'admin.dashboard', 'icon' => 'shield-check', 'label' => __('Overview')],
                             ['route' => 'admin.users.index', 'pattern' => 'admin.users.*', 'icon' => 'users', 'label' => __('Users')],
+                            ['route' => 'admin.resident-applications.index', 'pattern' => 'admin.resident-applications.*', 'icon' => 'shield-check', 'label' => __('Applications')],
                             ['route' => 'admin.roles.index', 'pattern' => 'admin.roles.*', 'icon' => 'shield-check', 'label' => __('RBAC')],
                             ['route' => 'admin.properties.index', 'pattern' => 'admin.properties.*', 'icon' => 'home', 'label' => __('Properties')],
                             ['route' => 'admin.households.index', 'pattern' => 'admin.households.*', 'icon' => 'users', 'label' => __('Households')],

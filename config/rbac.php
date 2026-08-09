@@ -32,11 +32,13 @@ return [
     ],
 
     'committee_portfolios' => [
-        'chairperson' => 'Chairperson',
+        'chairman' => 'Chairman',
+        'vic-chairman' => 'vicChairman',
         'finance' => 'Finance',
+        'Comunity Relations' => 'Community Relations',
         'maintenance' => 'Maintenance',
-        'security' => 'Security',
-        'conduct' => 'Conduct',
+        'security & technology' => 'Security & Technology',
+        'recruitment' => 'Recruitment',
         'communications' => 'Communications',
         'gardens' => 'Gardens',
     ],
@@ -64,6 +66,7 @@ return [
             'documents.view', 'documents.create', 'documents.update', 'documents.delete', 'documents.approve',
             'committee.view', 'committee.create', 'committee.update', 'committee.assign',
             'audit.view',
+            'resident-applications.view', 'resident-applications.approve',
         ],
 
         'hoa-admin' => [
@@ -84,6 +87,7 @@ return [
             'documents.view', 'documents.create', 'documents.update', 'documents.approve',
             'committee.view', 'committee.assign',
             'audit.view',
+            'resident-applications.view', 'resident-applications.approve',
         ],
 
         'committee-member' => [
@@ -123,6 +127,7 @@ return [
 
     'permissions' => collect($modules)
         ->flatMap(fn (array $actions, string $module) => collect($actions)->map(fn (string $action) => "{$module}.{$action}"))
+        ->merge(['resident-applications.view', 'resident-applications.approve'])
         ->values()
         ->all(),
 ];

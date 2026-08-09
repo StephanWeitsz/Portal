@@ -2,19 +2,19 @@
 
 namespace Packages\Finance\Services;
 
-use App\Models\BillingAccount;
-use App\Models\BillingPayment;
-use App\Models\BillingStatement;
-use App\Models\PaymentImport;
-use App\Models\RecurringPayment;
+use Packages\Finance\Models\BillingAccount;
+use Packages\Finance\Models\BillingPayment;
+use Packages\Finance\Models\BillingStatement;
+use Packages\Finance\Models\PaymentImport;
+use Packages\Finance\Models\RecurringPayment;
 use App\Models\User;
-use App\Services\Billing\BillingCycleService;
-use App\Services\Billing\FinancialSummaryService;
-use App\Services\Billing\InvoiceGenerationService;
-use App\Services\Billing\PaymentAllocationService;
-use App\Services\Billing\StatementGenerationService;
+use Packages\Finance\Services\Billing\BillingCycleService;
+use Packages\Finance\Services\Billing\FinancialSummaryService;
+use Packages\Finance\Services\Billing\InvoiceGenerationService;
+use Packages\Finance\Services\Billing\PaymentAllocationService;
+use Packages\Finance\Services\Billing\StatementGenerationService;
 use Packages\Core\Services\BaseService;
-use App\Services\Payments\PaymentImportService;
+use Packages\Finance\Services\Payments\PaymentImportService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;

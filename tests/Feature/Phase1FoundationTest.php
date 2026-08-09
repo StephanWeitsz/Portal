@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\NotificationPreference;
+use Packages\Notifications\Models\NotificationPreference;
 use App\Models\User;
 use Livewire\Livewire;
 use Packages\Notifications\Livewire\Pages\NotificationPreferences;

@@ -30,6 +30,7 @@ class InitialAdminUserSeeder extends Seeder
                 'name' => env('INITIAL_ADMIN_NAME', 'Initial Admin'),
                 'password' => Hash::make($password),
                 'email_verified_at' => now(),
+                'access_status' => 'approved',
             ],
         );
 

@@ -2,12 +2,12 @@
 
 namespace App\Services\Dashboard;
 
-use App\Models\BillingAccount;
-use App\Models\BillingCharge;
-use App\Models\BillingInvoice;
-use App\Models\BillingPayment;
-use App\Models\Payment;
-use App\Models\PaymentImport;
+use Packages\Finance\Models\BillingAccount;
+use Packages\Finance\Models\BillingCharge;
+use Packages\Finance\Models\BillingInvoice;
+use Packages\Finance\Models\BillingPayment;
+use Packages\Finance\Models\Payment;
+use Packages\Finance\Models\PaymentImport;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Carbon\CarbonInterface;

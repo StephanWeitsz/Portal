@@ -4,6 +4,7 @@ namespace Packages\Vehicles\Providers;
 
 use Illuminate\Support\Facades\Gate;
 use Packages\Core\Support\AbstractModuleServiceProvider;
+use Packages\Vehicles\Console\Commands\ImportVehicles;
 use Packages\Vehicles\Models\VehicleTagApplication;
 use Packages\Vehicles\Policies\VehicleTagApplicationPolicy;
 
@@ -18,5 +19,11 @@ class VehiclesServiceProvider extends AbstractModuleServiceProvider
         parent::boot();
 
         Gate::policy(VehicleTagApplication::class, VehicleTagApplicationPolicy::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                ImportVehicles::class,
+            ]);
+        }
     }
 }

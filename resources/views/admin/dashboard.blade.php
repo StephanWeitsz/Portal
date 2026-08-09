@@ -9,6 +9,7 @@
             ['RBAC', $rolesCount, route('admin.roles.index'), 'Review role permissions.'],
             ['Properties', $propertiesCount, route('admin.properties.index'), 'Maintain erf and unit records.'],
             ['Households', $householdsCount, route('admin.households.index'), 'Link households, properties, and members.'],
+            ['Resident applications', $residentApplicationsPendingCount, route('admin.resident-applications.index', ['status' => 'pending']), 'Review new resident access requests.'],
             ['Vehicles', $vehiclesPendingCount, route('admin.vehicles.index'), 'Approve and reject household-linked vehicle tags.'],
             ['Posts', $postsCount, route('admin.posts.index'), 'Manage notices and post content.'],
             ['Public notices', $publicPostsCount, route('admin.communications.index'), 'Control what non-members can see.'],

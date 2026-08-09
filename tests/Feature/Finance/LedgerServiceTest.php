@@ -1,13 +1,13 @@
 <?php
 
 use App\Models\User;
-use App\Models\BillingAccount;
-use App\Models\BillingCharge;
-use App\Models\BillingInvoice;
-use App\Models\BillingPayment;
-use App\Models\PaymentImport;
-use App\Models\PaymentMethod;
-use App\Models\RecurringPayment;
+use Packages\Finance\Models\BillingAccount;
+use Packages\Finance\Models\BillingCharge;
+use Packages\Finance\Models\BillingInvoice;
+use Packages\Finance\Models\BillingPayment;
+use Packages\Finance\Models\PaymentImport;
+use Packages\Finance\Models\PaymentMethod;
+use Packages\Finance\Models\RecurringPayment;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Date;
 use Livewire\Livewire;

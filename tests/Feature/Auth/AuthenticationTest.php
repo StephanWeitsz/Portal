@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Laravel\Fortify\Features;
+use Spatie\Permission\Models\Role;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -22,6 +23,27 @@ test('users can authenticate using the login screen', function () {
         ->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
+});
+
+
+test('admin users can authenticate even when resident application status is pending', function () {
+    Role::findOrCreate('super-admin');
+
+    $user = User::factory()->create([
+        'access_status' => 'pending',
+    ]);
+    $user->assignRole('super-admin');
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
 });
 
 test('users can not authenticate with invalid password', function () {

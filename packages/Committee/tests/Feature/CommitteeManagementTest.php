@@ -30,6 +30,10 @@ it('lets admins assign update and remove committee portfolios', function (): voi
     $memberRole = Role::findOrCreate('committee-member', 'web');
     $member->assignRole($memberRole);
 
+    $portfolioKeys = array_keys(config('rbac.committee_portfolios', []));
+    $initialPortfolio = $portfolioKeys[0] ?? 'finance';
+    $updatedPortfolio = $portfolioKeys[1] ?? $initialPortfolio;
+
     $this->actingAs($admin)
         ->get(route('admin.committee.index'))
         ->assertOk();
@@ -37,7 +41,7 @@ it('lets admins assign update and remove committee portfolios', function (): voi
     Livewire::actingAs($admin)
         ->test(CommitteeDirectory::class)
         ->set('user_id', $member->id)
-        ->set('portfolio', 'finance')
+        ->set('portfolio', $initialPortfolio)
         ->set('notes', 'Treasury oversight')
         ->call('save')
         ->assertHasNoErrors();
@@ -45,21 +49,21 @@ it('lets admins assign update and remove committee portfolios', function (): voi
     $profile = CommitteeMemberProfile::query()->firstOrFail();
 
     expect($profile->user_id)->toBe($member->id)
-        ->and($profile->portfolio)->toBe('finance')
+        ->and($profile->portfolio)->toBe($initialPortfolio)
         ->and($profile->assigned_by)->toBe($admin->id)
         ->and($profile->assigned_at)->not->toBeNull();
 
     Livewire::actingAs($admin)
         ->test(CommitteeDirectory::class)
         ->call('edit', $profile->id)
-        ->set('portfolio', 'security')
+        ->set('portfolio', $updatedPortfolio)
         ->set('notes', 'Security lead')
         ->call('save')
         ->assertHasNoErrors();
 
     $profile->refresh();
 
-    expect($profile->portfolio)->toBe('security')
+    expect($profile->portfolio)->toBe($updatedPortfolio)
         ->and($profile->notes)->toBe('Security lead');
 
     Livewire::actingAs($admin)
@@ -73,11 +77,12 @@ it('lets admins assign update and remove committee portfolios', function (): voi
 it('rejects portfolio assignment for users without the committee role', function (): void {
     $admin = committeeUserWithPermissions(['committee.view', 'committee.create']);
     $resident = committeeUserWithPermissions(['committee.view']);
+    $portfolio = array_key_first(config('rbac.committee_portfolios', [])) ?? 'finance';
 
     Livewire::actingAs($admin)
         ->test(CommitteeDirectory::class)
         ->set('user_id', $resident->id)
-        ->set('portfolio', 'finance')
+        ->set('portfolio', $portfolio)
         ->call('save')
         ->assertHasErrors(['user_id']);
 

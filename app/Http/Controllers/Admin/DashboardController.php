@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ResidentApplication;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Packages\Households\Models\Household;
@@ -28,6 +29,7 @@ class DashboardController extends Controller
             'queriesCount' => QueryTicket::count(),
             'incidentsCount' => IncidentReport::count(),
             'vehiclesPendingCount' => VehicleTagApplication::where('state', Pending::$name)->count(),
+            'residentApplicationsPendingCount' => ResidentApplication::where('status', 'pending')->count(),
         ]);
     }
 }

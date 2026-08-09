@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RbacSeeder::class,
             InitialAdminUserSeeder::class,
+            TestUserSeeder::class,
             PropertyDomainSeeder::class,
         ]);
     }

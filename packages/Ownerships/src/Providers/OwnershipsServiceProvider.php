@@ -2,8 +2,9 @@
 
 namespace Packages\Ownerships\Providers;
 
-use Packages\Core\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Packages\Core\Support\AbstractModuleServiceProvider;
+use Packages\Ownerships\Console\Commands\ImportOwnerships;
 use Packages\Ownerships\Contracts\OwnershipsServiceContract;
 use Packages\Ownerships\Models\Ownership;
 use Packages\Ownerships\Policies\OwnershipsPolicy;
@@ -25,5 +26,11 @@ class OwnershipsServiceProvider extends AbstractModuleServiceProvider
         parent::boot();
 
         Gate::policy(Ownership::class, OwnershipsPolicy::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                ImportOwnerships::class,
+            ]);
+        }
     }
 }

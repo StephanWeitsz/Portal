@@ -21,11 +21,11 @@ return [
     ],
 
     'drivers' => [
-        'email' => App\Services\Notifications\Channels\EmailNotificationChannel::class,
-        'in_app' => App\Services\Notifications\Channels\InAppNotificationChannel::class,
-        'push' => App\Services\Notifications\Channels\PushNotificationChannel::class,
-        'sms' => App\Services\Notifications\Channels\SmsNotificationChannel::class,
-        'whatsapp' => App\Services\Notifications\Channels\WhatsAppNotificationChannel::class,
+        'email' => Packages\Notifications\Services\Channels\EmailNotificationChannel::class,
+        'in_app' => Packages\Notifications\Services\Channels\InAppNotificationChannel::class,
+        'push' => Packages\Notifications\Services\Channels\PushNotificationChannel::class,
+        'sms' => Packages\Notifications\Services\Channels\SmsNotificationChannel::class,
+        'whatsapp' => Packages\Notifications\Services\Channels\WhatsAppNotificationChannel::class,
     ],
 
     'queue' => env('NOTIFICATIONS_QUEUE', 'notifications'),

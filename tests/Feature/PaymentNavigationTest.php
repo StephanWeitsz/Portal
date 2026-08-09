@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\PaymentWebhookEvent;
+use Packages\Finance\Models\PaymentWebhookEvent;
 use App\Models\User;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;

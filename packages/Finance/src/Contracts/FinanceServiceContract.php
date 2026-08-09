@@ -2,10 +2,10 @@
 
 namespace Packages\Finance\Contracts;
 
-use App\Models\BillingPayment;
-use App\Models\BillingStatement;
-use App\Models\PaymentImport;
-use App\Models\RecurringPayment;
+use Packages\Finance\Models\BillingPayment;
+use Packages\Finance\Models\BillingStatement;
+use Packages\Finance\Models\PaymentImport;
+use Packages\Finance\Models\RecurringPayment;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Packages\Finance\DTOs\BillingPaymentData;

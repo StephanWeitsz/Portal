@@ -52,9 +52,11 @@
                             <a href="{{ route('login') }}" class="text-white hover:text-blue-300 transition">
                                 Log in
                             </a>
-                            
-                            {{--
-                            --}}
+                            @if (Route::has('register'))
+                                <a href="{{ route('register') }}" class="bg-emerald-600 px-4 py-2 rounded-xl text-white hover:bg-emerald-700 transition">
+                                    Sign up
+                                </a>
+                            @endif
                         @endauth
                     
                     </div>

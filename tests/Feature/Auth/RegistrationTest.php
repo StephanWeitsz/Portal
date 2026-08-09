@@ -1,6 +1,15 @@
 <?php
 
+use App\Mail\ResidentApplicationReviewed;
+use App\Models\ResidentApplication;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Features;
+use Packages\Occupancy\Models\Occupancy;
+use Packages\Properties\Models\Property;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::registration());
@@ -12,16 +21,134 @@ test('registration screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('new users can register', function () {
+
+test('registration page does not list all properties before search', function () {
+    Property::create([
+        'property_number' => 'VRP-777',
+        'street' => 'Hidden Street',
+        'status' => 'active',
+    ]);
+
+    $response = $this->get(route('register'));
+
+    $response->assertOk()
+        ->assertDontSee('VRP-777')
+        ->assertDontSee('Hidden Street');
+});
+
+test('registration property search returns limited matches after enough input', function () {
+    Property::create([
+        'property_number' => 'VRP-888',
+        'street' => 'Search Lane',
+        'status' => 'active',
+    ]);
+    Property::create([
+        'property_number' => '8',
+        'street' => 'Crake Street',
+        'status' => 'active',
+    ]);
+
+    $this->getJson(route('register.properties.search', ['q' => 'VR']))
+        ->assertOk()
+        ->assertJson(['data' => []]);
+
+    $this->getJson(route('register.properties.search', ['q' => 'VRP-888']))
+        ->assertOk()
+        ->assertJsonPath('data.0.label', 'VRP-888 Search Lane');
+
+    $this->getJson(route('register.properties.search', ['q' => '8 Crake']))
+        ->assertOk()
+        ->assertJsonPath('data.0.label', '8 Crake Street');
+});
+
+test('new users submit a resident application for review', function () {
+    Storage::fake('public');
+
+    $property = Property::create([
+        'property_number' => 'VRP-101',
+        'street' => 'Valley Road',
+        'status' => 'active',
+    ]);
+
     $response = $this->post(route('register.store'), [
         'name' => 'John Doe',
         'email' => 'test@example.com',
+        'property_id' => $property->id,
+        'phone' => '0820000000',
+        'relationship' => 'Primary resident',
+        'occupancy_type' => 'owner',
+        'proof_document' => UploadedFile::fake()->create('rates.pdf', 100, 'application/pdf'),
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
 
     $response->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(route('login', absolute: false));
 
-    $this->assertAuthenticated();
+    $this->assertGuest();
+    $this->assertDatabaseHas('users', ['email' => 'test@example.com', 'access_status' => 'pending']);
+    $this->assertDatabaseHas('resident_applications', [
+        'applicant_email' => 'test@example.com',
+        'property_id' => $property->id,
+        'status' => 'pending',
+    ]);
+});
+
+test('pending resident applicants cannot log in before approval', function () {
+    User::factory()->create([
+        'email' => 'pending@example.com',
+        'password' => 'password',
+        'access_status' => 'pending',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'pending@example.com',
+        'password' => 'password',
+    ]);
+
+    $response->assertSessionHasErrors('email');
+    $this->assertGuest();
+});
+
+test('admin can approve resident applications and activate portal access', function () {
+    Mail::fake();
+
+    Role::findOrCreate('managing-agent');
+    Role::findOrCreate('resident');
+
+    $admin = User::factory()->create(['access_status' => 'approved']);
+    $admin->assignRole('managing-agent');
+
+    $user = User::factory()->create([
+        'name' => 'Jane Resident',
+        'email' => 'jane@example.com',
+        'access_status' => 'pending',
+    ]);
+    $property = Property::create([
+        'property_number' => 'VRP-102',
+        'street' => 'Valley Road',
+        'status' => 'active',
+    ]);
+    $application = ResidentApplication::create([
+        'user_id' => $user->id,
+        'property_id' => $property->id,
+        'status' => 'pending',
+        'applicant_name' => $user->name,
+        'applicant_email' => $user->email,
+        'relationship' => 'Primary resident',
+        'occupancy_type' => 'owner',
+        'submitted_at' => now(),
+    ]);
+
+    $response = $this->actingAs($admin)->post(route('admin.resident-applications.approve', $application), [
+        'review_notes' => 'Proof accepted.',
+    ]);
+
+    $response->assertRedirect(route('admin.resident-applications.show', $application));
+
+    expect($user->fresh()->access_status)->toBe('approved')
+        ->and($user->fresh()->hasRole('resident'))->toBeTrue()
+        ->and(Occupancy::query()->where('resident_id', $user->id)->where('property_id', $property->id)->exists())->toBeTrue();
+
+    Mail::assertSent(ResidentApplicationReviewed::class);
 });

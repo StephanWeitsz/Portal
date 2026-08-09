@@ -30,6 +30,11 @@
                             <a href="{{ route('login') }}" class="bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white px-8 py-4 rounded-2xl font-semibold transition" >
                                 Resident Login
                             </a>
+                            @if (Route::has('register'))
+                                <a href="{{ route('register') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-semibold transition shadow-2xl" >
+                                    Sign up
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>
