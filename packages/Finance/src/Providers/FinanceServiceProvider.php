@@ -9,6 +9,7 @@ use Packages\Finance\Console\Commands\BillingCreateSpecialLevyCommand;
 use Packages\Finance\Console\Commands\BillingGenerateStatementsCommand;
 use Packages\Finance\Console\Commands\BillingRunMonthlyCommand;
 use Packages\Finance\Console\Commands\BillingSummaryCommand;
+use Packages\Finance\Console\Commands\BillingSyncAccountsCommand;
 use Packages\Finance\Console\Commands\ImportFinanceLedger;
 use Packages\Finance\Contracts\FinanceServiceContract;
 use Packages\Finance\Services\FinanceService;
@@ -39,6 +40,7 @@ class FinanceServiceProvider extends AbstractModuleServiceProvider
                 BillingGenerateStatementsCommand::class,
                 BillingRunMonthlyCommand::class,
                 BillingSummaryCommand::class,
+                BillingSyncAccountsCommand::class,
                 ImportFinanceLedger::class,
             ]);
         }

@@ -1,11 +1,11 @@
-<div class="mx-auto max-w-6xl space-y-6 p-6">
+<div class="space-y-6">
     <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Marketplace</h1>
             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Browse resident ads and select items you are interested in.</p>
         </div>
 
-        <a href="{{ route('community.posts.create', ['type' => 'marketplace_ad']) }}" class="inline-flex rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">New ad</a>
+        <a href="{{ route('community.posts.create', ['type' => 'marketplace_ad']) }}" class="inline-flex w-fit rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">New ad</a>
     </div>
 
     @if (session('status'))
@@ -15,6 +15,37 @@
     @endif
 
     <input wire:model.live.debounce.300ms="search" type="search" class="w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950" placeholder="Search ads">
+
+    <section class="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div>
+            <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">My ads</h2>
+            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Ads you submitted. Pending ads appear here until Communications approves them.</p>
+        </div>
+
+        <div class="divide-y divide-zinc-200 dark:divide-zinc-700">
+            @forelse($myAds as $ad)
+                <div class="flex flex-col gap-3 py-3 md:flex-row md:items-center md:justify-between">
+                    <div class="min-w-0">
+                        <a href="{{ route('community.posts.show', $ad) }}" class="font-medium text-zinc-950 hover:underline dark:text-white">{{ $ad->title }}</a>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{{ $ad->created_at->diffForHumans() }}{{ $ad->expires_at ? ' · Expires '.$ad->expires_at->format('Y-m-d') : '' }}</p>
+                    </div>
+                    <span @class([
+                        'inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-medium',
+                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' => $ad->moderation_status->value === 'approved',
+                        'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' => $ad->moderation_status->value === 'pending',
+                        'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' => $ad->moderation_status->value === 'rejected',
+                        'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200' => ! in_array($ad->moderation_status->value, ['approved', 'pending', 'rejected'], true),
+                    ])>
+                        {{ ucfirst($ad->moderation_status->value) }}
+                    </span>
+                </div>
+            @empty
+                <p class="py-3 text-sm text-zinc-500">You have not submitted any marketplace ads yet.</p>
+            @endforelse
+        </div>
+
+        {{ $myAds->links() }}
+    </section>
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @forelse($ads as $ad)

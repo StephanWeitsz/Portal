@@ -42,12 +42,15 @@ class PostIndex extends Component
 
     public function render()
     {
+        $types = [PostType::General, PostType::Notice, PostType::Poll];
+
         return view('posts::livewire.pages.post-index', [
-            'types' => PostType::cases(),
+            'types' => $types,
             'posts' => CommunityPost::query()
                 ->with(['author', 'images'])
                 ->withCount(['comments', 'reactions', 'reports'])
                 ->visible()
+                ->whereIn('type', array_map(fn (PostType $type) => $type->value, $types))
                 ->when($this->type !== '', fn ($query) => $query->where('type', $this->type))
                 ->when($this->search !== '', fn ($query) => $query->where(fn ($query) => $query->where('title', 'like', '%'.$this->search.'%')->orWhere('body', 'like', '%'.$this->search.'%')))
                 ->orderByDesc('featured')

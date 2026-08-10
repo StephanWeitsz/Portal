@@ -16,6 +16,10 @@
                             Please download, complete, and submit the required documentation
                             to the managing agent for processing.
                         </p>
+                        </br>
+                        <p class="max-w-3xl mx-auto text-lg text-gray-600 leading-8">
+                            <strong>Alternatively, you can signup on the portal to submit your application and register your detail online.</strong>
+                        </p>
                     </section>
 
                     <!-- Information Section -->

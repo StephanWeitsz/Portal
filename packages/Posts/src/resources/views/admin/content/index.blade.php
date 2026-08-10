@@ -1,6 +1,6 @@
 <x-layouts::app :title="$title">
     @php($heading = __($title))
-    @php($subheading = $section === 'communications' ? __('Announcements and alerts with public/member visibility controls.') : __('Notices, events, and marketplace posts.'))
+    @php($subheading = $section === 'communications' ? __('Announcements, alerts, and marketplace ad moderation.') : __('General community posts, notices, and polls.'))
     @php($actionHref = route('admin.'.$section.'.create'))
     @php($actionLabel = __('Add '.$title))
     @include('admin.partials.header')

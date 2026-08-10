@@ -21,6 +21,8 @@ class ManageVehicleApprovals extends Component
 
     public string $filter = 'pending';
 
+    public string $search = '';
+
     public ?int $selectedApplicationId = null;
 
     public string $rejectionReason = '';
@@ -34,6 +36,22 @@ class ManageVehicleApprovals extends Component
         $this->authorize('viewAny', VehicleTagApplication::class);
         abort_unless(auth()->user()?->can('vehicles.approve'), 403);
         $this->selectedApplicationId = request()->integer('tag') ?: null;
+    }
+
+    public function updatedFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function clearSearch(): void
+    {
+        $this->search = '';
+        $this->resetPage();
     }
 
     public function selectApplication(int $applicationId): void
@@ -167,6 +185,39 @@ class ManageVehicleApprovals extends Component
 
         if ($this->filter !== 'all') {
             $query->where('state', $this->filter);
+        }
+
+        $search = trim($this->search);
+
+        if ($search !== '') {
+            $query->where(function ($query) use ($search): void {
+                $query->where('plate_number', 'like', "%{$search}%")
+                    ->orWhere('replaced_plate_number', 'like', "%{$search}%")
+                    ->orWhere('tag_number', 'like', "%{$search}%")
+                    ->orWhereHas('occupant', function ($occupantQuery) use ($search): void {
+                        $occupantQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhereHas('user', function ($userQuery) use ($search): void {
+                                $userQuery->where('name', 'like', "%{$search}%")
+                                    ->orWhere('email', 'like', "%{$search}%");
+                            });
+                    })
+                    ->orWhereHas('resident', function ($residentQuery) use ($search): void {
+                        $residentQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('household', function ($householdQuery) use ($search): void {
+                        $householdQuery->where('household_name', 'like', "%{$search}%")
+                            ->orWhereHas('property', function ($propertyQuery) use ($search): void {
+                                $propertyQuery->where('property_number', 'like', "%{$search}%")
+                                    ->orWhere('street', 'like', "%{$search}%")
+                                    ->orWhere('section', 'like', "%{$search}%")
+                                    ->orWhereRaw("CONCAT(property_number, ' ', street) like ?", ["%{$search}%"])
+                                    ->orWhereRaw("CONCAT(property_number, ' - ', street) like ?", ["%{$search}%"]);
+                            });
+                    });
+            });
         }
 
         return $query;

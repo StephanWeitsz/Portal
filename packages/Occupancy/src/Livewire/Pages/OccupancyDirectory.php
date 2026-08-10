@@ -24,6 +24,8 @@ class OccupancyDirectory extends Component
 
     public string $userSearch = '';
 
+    public string $recordSearch = '';
+
     public string $occupant_name = '';
 
     public ?string $occupant_email = null;
@@ -53,6 +55,11 @@ class OccupancyDirectory extends Component
     public function updatedUserSearch(): void
     {
         $this->resident_id = null;
+    }
+
+    public function clearRecordSearch(): void
+    {
+        $this->recordSearch = '';
     }
 
     public function selectLinkedUser(int $userId): void
@@ -216,6 +223,36 @@ class OccupancyDirectory extends Component
 
         if (! auth()->user()?->canViewAllCommunityData()) {
             $query->whereIn('property_id', auth()->user()?->linkedPropertyIds() ?? []);
+        }
+
+        $search = trim($this->recordSearch);
+
+        if ($search !== '') {
+            $query->where(function ($query) use ($search): void {
+                $query->where('status', 'like', "%{$search}%")
+                    ->orWhereHas('property', function ($propertyQuery) use ($search): void {
+                        $propertyQuery->where('property_number', 'like', "%{$search}%")
+                            ->orWhere('street', 'like', "%{$search}%")
+                            ->orWhere('section', 'like', "%{$search}%")
+                            ->orWhereRaw("CONCAT(property_number, ' ', street) like ?", ["%{$search}%"])
+                            ->orWhereRaw("CONCAT(property_number, ' - ', street) like ?", ["%{$search}%"]);
+                    })
+                    ->orWhereHas('occupant', function ($occupantQuery) use ($search): void {
+                        $occupantQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('id_number', 'like', "%{$search}%")
+                            ->orWhere('relationship', 'like', "%{$search}%")
+                            ->orWhereHas('user', function ($userQuery) use ($search): void {
+                                $userQuery->where('name', 'like', "%{$search}%")
+                                    ->orWhere('email', 'like', "%{$search}%");
+                            });
+                    })
+                    ->orWhereHas('resident', function ($residentQuery) use ($search): void {
+                        $residentQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+            });
         }
 
         return $query;

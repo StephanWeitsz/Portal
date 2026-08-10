@@ -14,21 +14,28 @@ class BillingPayment extends Model
 
     protected string $auditLogName = 'finance';
 
-    protected array $auditLogAttributes = ['billing_account_id', 'payment_date', 'amount', 'reference', 'method', 'notes', 'allocations'];
+    protected array $auditLogAttributes = ['billing_account_id', 'recorded_by_id', 'payment_date', 'amount', 'reference', 'method', 'notes', 'proof_disk', 'proof_path', 'proof_original_name', 'proof_mime_type', 'proof_size', 'allocations'];
 
     protected $fillable = [
         'billing_account_id',
+        'recorded_by_id',
         'payment_date',
         'amount',
         'reference',
         'method',
         'notes',
+        'proof_disk',
+        'proof_path',
+        'proof_original_name',
+        'proof_mime_type',
+        'proof_size',
         'allocations',
     ];
 
     protected $casts = [
         'payment_date' => 'date',
         'amount' => 'decimal:2',
+        'proof_size' => 'integer',
     ];
 
     protected function allocations(): Attribute
@@ -46,5 +53,10 @@ class BillingPayment extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(BillingAccount::class, 'billing_account_id');
+    }
+
+    public function recordedBy(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'recorded_by_id');
     }
 }

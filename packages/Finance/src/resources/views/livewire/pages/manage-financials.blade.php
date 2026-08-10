@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Financials</h1>
-            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Manage ledger activity, levies, statements, payments, recurring payments, and EFT reconciliation.</p>
+            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{{ $canManageFinancials ? 'Manage ledger activity, levies, statements, payments, recurring payments, and EFT reconciliation.' : 'Submit payments and proof of payment.' }}</p>
         </div>
     </div>
 
@@ -12,6 +12,7 @@
         </div>
     @endif
 
+    @if($canManageFinancials)
     <div class="grid gap-4 md:grid-cols-4">
         <div class="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <div class="text-xs font-medium uppercase text-zinc-500">Active accounts</div>
@@ -30,17 +31,18 @@
             <div class="mt-2 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">R {{ number_format($summary->outstandingTotal, 2) }}</div>
         </div>
     </div>
+    @endif
 
     <div class="overflow-x-auto border-b border-zinc-200 dark:border-zinc-700">
         <nav class="flex min-w-max gap-1">
-            @foreach([
+            @foreach($canManageFinancials ? [
                 'ledger' => 'Ledger',
                 'levies' => 'Levies',
                 'statements' => 'Statements',
                 'payments' => 'Payments',
                 'recurring' => 'Recurring payments',
                 'eft' => 'EFT reconciliation',
-            ] as $key => $label)
+            ] : ['payments' => 'Payments'] as $key => $label)
                 <button type="button" wire:click="$set('tab', '{{ $key }}')" @class([
                     'border-b-2 px-3 py-2 text-sm font-medium',
                     'border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100' => $tab === $key,
@@ -181,19 +183,31 @@
             <form wire:submit="recordPayment" class="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Record payment</h2>
                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">Billing account
+                    <input wire:model.live.debounce.300ms="paymentAccountSearch" type="search" placeholder="Search account, owner, email, or property" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                     <select wire:model="paymentBillingAccountId" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                         <option value="">Select account</option>
                         @foreach($billingAccounts as $account)
-                            <option value="{{ $account->id }}">{{ $account->account_number }} - {{ $account->owner_name }}</option>
+                            <option value="{{ $account->id }}">{{ $account->account_number }} - {{ $account->owner_name }}{{ $account->property_reference ? ' - '.$account->property_reference : '' }}</option>
                         @endforeach
                     </select>
+                    <div class="mt-1 text-xs text-zinc-500">{{ $billingAccounts->count() }} matching accounts shown</div>
                 </label>
                 <div class="grid gap-4 md:grid-cols-2">
                     <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Amount<input wire:model="paymentAmount" type="number" step="0.01" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
                     <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Date<input wire:model="paymentDate" type="date" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
                     <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Reference<input wire:model="paymentReference" type="text" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
-                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Method<input wire:model="paymentMethod" type="text" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
+                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Method
+                        <select wire:model="paymentMethod" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                            @foreach($paymentMethodOptions as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                 </div>
+                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">Proof of payment
+                    <input wire:model="paymentProof" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                    @error('paymentProof') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
                 <button type="submit" class="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">Record payment</button>
             </form>
 
@@ -202,7 +216,13 @@
                 <div class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-700">
                     @forelse($payments as $payment)
                         <div class="flex items-center justify-between gap-4 py-3 text-sm">
-                            <div><div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $payment->reference ?? 'Payment' }}</div><div class="text-zinc-500">{{ $payment->account?->account_number }} - {{ $payment->payment_date?->toDateString() }}</div></div>
+                            <div>
+                                <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $payment->reference ?? 'Payment' }}</div>
+                                <div class="text-zinc-500">{{ $payment->account?->account_number }} - {{ $payment->payment_date?->toDateString() }}</div>
+                                @if($payment->proof_path)
+                                    <a href="{{ route('finance.payments.proof', $payment) }}" class="text-xs font-medium text-zinc-700 underline dark:text-zinc-200">Proof of payment</a>
+                                @endif
+                            </div>
                             <div class="font-medium">R {{ number_format((float) $payment->amount, 2) }}</div>
                         </div>
                     @empty

@@ -103,3 +103,22 @@ it('removes a marketplace ad selection', function (): void {
         'user_id' => $resident->id,
     ]);
 });
+
+it('shows residents their own pending marketplace ads', function (): void {
+    $resident = marketplaceUserWithPermissions(['marketplace.view']);
+
+    CommunityPost::query()->create([
+        'user_id' => $resident->id,
+        'type' => PostType::MarketplaceAd,
+        'visibility' => 'members',
+        'title' => 'Pending bicycle',
+        'body' => 'Waiting for approval.',
+        'moderation_status' => ModerationStatus::Pending,
+        'expires_at' => now()->addDays(7),
+    ]);
+
+    Livewire::actingAs($resident)
+        ->test(MarketplaceAds::class)
+        ->assertSee('Pending bicycle')
+        ->assertSee('Pending');
+});

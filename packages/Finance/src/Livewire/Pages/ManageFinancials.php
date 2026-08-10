@@ -14,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Packages\Finance\Contracts\FinanceServiceContract;
 use Packages\Finance\DTOs\BillingPaymentData;
 use Packages\Finance\DTOs\EftImportData;
@@ -27,6 +28,8 @@ use Packages\Properties\Models\Property;
 #[Title('Financials')]
 class ManageFinancials extends Component
 {
+    use WithFileUploads;
+
     public string $tab = 'ledger';
 
     public ?int $ledgerPropertyId = null;
@@ -55,6 +58,8 @@ class ManageFinancials extends Component
 
     public ?int $paymentBillingAccountId = null;
 
+    public string $paymentAccountSearch = '';
+
     public string $paymentAmount = '';
 
     public string $paymentDate = '';
@@ -62,6 +67,8 @@ class ManageFinancials extends Component
     public string $paymentReference = '';
 
     public string $paymentMethod = 'eft';
+
+    public $paymentProof = null;
 
     public ?int $recurringUserId = null;
 
@@ -92,10 +99,16 @@ class ManageFinancials extends Component
         $this->recurringStartsOn = $today->toDateString();
         $this->recurringNextRunOn = $today->toDateString();
         $this->tab = request('tab', $this->tab);
+
+        if (! $this->canManageFinancials()) {
+            $this->tab = 'payments';
+        }
     }
 
     public function postLedgerEntry(FinanceServiceContract $finance): void
     {
+        $this->ensureCanManageFinancials();
+
         $data = $this->validate([
             'ledgerPropertyId' => ['required', 'integer', 'exists:properties,id'],
             'ledgerType' => ['required', 'in:levy,payment,penalty,credit,adjustment'],
@@ -120,6 +133,8 @@ class ManageFinancials extends Component
 
     public function runLevies(FinanceServiceContract $finance): void
     {
+        $this->ensureCanManageFinancials();
+
         $data = $this->validate([
             'levyPeriodStart' => ['required', 'date'],
             'levyPeriodEnd' => ['required', 'date', 'after_or_equal:levyPeriodStart'],
@@ -139,6 +154,8 @@ class ManageFinancials extends Component
 
     public function generateStatements(FinanceServiceContract $finance): void
     {
+        $this->ensureCanManageFinancials();
+
         $data = $this->validate([
             'statementPeriodStart' => ['required', 'date'],
             'statementPeriodEnd' => ['required', 'date', 'after_or_equal:statementPeriodStart'],
@@ -156,23 +173,36 @@ class ManageFinancials extends Component
             'paymentAmount' => ['required', 'numeric', 'min:0.01'],
             'paymentDate' => ['required', 'date'],
             'paymentReference' => ['nullable', 'string', 'max:120'],
-            'paymentMethod' => ['nullable', 'string', 'max:80'],
+            'paymentMethod' => ['required', 'in:eft,instant_eft,bank_deposit,cash_deposit,card,debit_order,other'],
+            'paymentProof' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
         ]);
+
+        abort_unless($this->canUseBillingAccount((int) $data['paymentBillingAccountId']), 403);
+
+        $proofPath = $this->paymentProof->store('payment-proofs/'.now()->format('Y/m'), 'local');
 
         $finance->recordBillingPayment(new BillingPaymentData(
             billingAccountId: (int) $data['paymentBillingAccountId'],
             amount: $data['paymentAmount'],
+            recordedById: (int) auth()->id(),
             paymentDate: $data['paymentDate'],
             reference: $data['paymentReference'] ?: null,
             method: $data['paymentMethod'] ?: null,
+            proofDisk: 'local',
+            proofPath: $proofPath,
+            proofOriginalName: $this->paymentProof->getClientOriginalName(),
+            proofMimeType: $this->paymentProof->getMimeType(),
+            proofSize: $this->paymentProof->getSize(),
         ));
 
-        $this->reset(['paymentAmount', 'paymentReference']);
+        $this->reset(['paymentAmount', 'paymentReference', 'paymentProof']);
         session()->flash('status', 'Payment recorded and allocated.');
     }
 
     public function createRecurringPayment(FinanceServiceContract $finance): void
     {
+        $this->ensureCanManageFinancials();
+
         $data = $this->validate([
             'recurringUserId' => ['required', 'integer', 'exists:users,id'],
             'recurringPaymentMethodId' => ['required', 'integer', 'exists:payment_methods,id'],
@@ -197,6 +227,8 @@ class ManageFinancials extends Component
 
     public function createEftImport(FinanceServiceContract $finance): void
     {
+        $this->ensureCanManageFinancials();
+
         $data = $this->validate([
             'eftDisk' => ['required', 'string', 'max:80'],
             'eftPath' => ['required', 'string', 'max:255'],
@@ -212,16 +244,120 @@ class ManageFinancials extends Component
     {
         return view('finance::livewire.pages.manage-financials', [
             'summary' => $finance->summary(),
+            'canManageFinancials' => $this->canManageFinancials(),
+            'paymentMethodOptions' => $this->paymentMethodOptions(),
             'properties' => Property::query()->orderBy('property_number')->limit(200)->get(),
-            'billingAccounts' => BillingAccount::query()->active()->orderBy('account_number')->limit(200)->get(),
+            'billingAccounts' => $this->paymentBillingAccounts(),
             'users' => User::query()->orderBy('name')->limit(200)->get(),
             'paymentMethods' => PaymentMethod::query()->with('user')->latest()->limit(200)->get(),
             'ledgerEntries' => LedgerEntry::query()->with(['transaction', 'property'])->latest('effective_date')->latest('id')->limit(15)->get(),
             'charges' => BillingCharge::query()->with('account')->latest('charge_date')->limit(15)->get(),
             'statements' => BillingStatement::query()->with('account')->latest('period_end')->limit(15)->get(),
-            'payments' => BillingPayment::query()->with('account')->latest('payment_date')->limit(15)->get(),
+            'payments' => $this->recentPayments(),
             'recurringPayments' => RecurringPayment::query()->with(['user', 'paymentMethod'])->latest()->limit(15)->get(),
             'imports' => PaymentImport::query()->latest()->limit(15)->get(),
         ]);
+    }
+
+    public function updatedTab(string $tab): void
+    {
+        if (! $this->canManageFinancials() && $tab !== 'payments') {
+            $this->tab = 'payments';
+        }
+    }
+
+    private function paymentBillingAccounts()
+    {
+        $search = trim($this->paymentAccountSearch);
+
+        $accounts = BillingAccount::query()
+            ->active()
+            ->when(! $this->canManageFinancials(), function ($query): void {
+                $user = auth()->user();
+
+                $query->where(function ($query) use ($user): void {
+                    $query
+                        ->where('owner_user_id', $user?->id)
+                        ->orWhere('owner_email', $user?->email);
+                });
+            })
+            ->when($search !== '', function ($query) use ($search): void {
+                $like = '%'.$search.'%';
+
+                $query->where(function ($query) use ($like): void {
+                    $query
+                        ->where('account_number', 'like', $like)
+                        ->orWhere('owner_name', 'like', $like)
+                        ->orWhere('owner_email', 'like', $like)
+                        ->orWhere('property_reference', 'like', $like);
+                });
+            })
+            ->orderBy('account_number')
+            ->limit($search === '' ? 50 : 100)
+            ->get();
+
+        if ($this->paymentBillingAccountId === null || $accounts->contains('id', $this->paymentBillingAccountId)) {
+            return $accounts;
+        }
+
+        $selected = $this->canUseBillingAccount($this->paymentBillingAccountId)
+            ? BillingAccount::query()->active()->find($this->paymentBillingAccountId)
+            : null;
+
+        return $selected === null ? $accounts : $accounts->prepend($selected);
+    }
+
+    private function recentPayments()
+    {
+        return BillingPayment::query()
+            ->with('account')
+            ->when(! $this->canManageFinancials(), function ($query): void {
+                $query->where('recorded_by_id', auth()->id());
+            })
+            ->latest('payment_date')
+            ->limit(15)
+            ->get();
+    }
+
+    private function paymentMethodOptions(): array
+    {
+        return [
+            'eft' => 'EFT',
+            'instant_eft' => 'Instant EFT',
+            'bank_deposit' => 'Bank deposit',
+            'cash_deposit' => 'Cash deposit',
+            'card' => 'Card',
+            'debit_order' => 'Debit order',
+            'other' => 'Other',
+        ];
+    }
+
+    private function canUseBillingAccount(int $billingAccountId): bool
+    {
+        if ($this->canManageFinancials()) {
+            return BillingAccount::query()->active()->whereKey($billingAccountId)->exists();
+        }
+
+        $user = auth()->user();
+
+        return BillingAccount::query()
+            ->active()
+            ->whereKey($billingAccountId)
+            ->where(function ($query) use ($user): void {
+                $query
+                    ->where('owner_user_id', $user?->id)
+                    ->orWhere('owner_email', $user?->email);
+            })
+            ->exists();
+    }
+
+    private function canManageFinancials(): bool
+    {
+        return auth()->user()?->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']) ?? false;
+    }
+
+    private function ensureCanManageFinancials(): void
+    {
+        abort_unless($this->canManageFinancials(), 403);
     }
 }

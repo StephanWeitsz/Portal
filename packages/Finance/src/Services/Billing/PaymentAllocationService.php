@@ -36,11 +36,17 @@ class PaymentAllocationService
 
             return BillingPayment::create([
                 'billing_account_id' => $account->id,
+                'recorded_by_id' => $attributes['recorded_by_id'] ?? null,
                 'payment_date' => $attributes['payment_date'] ?? now()->toDateString(),
                 'amount' => $amount,
                 'reference' => $attributes['reference'] ?? null,
                 'method' => $attributes['method'] ?? null,
                 'notes' => $attributes['notes'] ?? null,
+                'proof_disk' => $attributes['proof_disk'] ?? null,
+                'proof_path' => $attributes['proof_path'] ?? null,
+                'proof_original_name' => $attributes['proof_original_name'] ?? null,
+                'proof_mime_type' => $attributes['proof_mime_type'] ?? null,
+                'proof_size' => $attributes['proof_size'] ?? null,
                 'allocations' => $allocations,
             ]);
         });

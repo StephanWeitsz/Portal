@@ -10,6 +10,8 @@ use Packages\Finance\Models\PaymentMethod;
 use Packages\Finance\Models\RecurringPayment;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Packages\Finance\DTOs\BillingPaymentData;
 use Packages\Finance\DTOs\EftImportData;
@@ -20,8 +22,10 @@ use Packages\Finance\Models\LedgerTransaction;
 use Packages\Finance\Livewire\Pages\ManageFinancials;
 use Packages\Finance\Services\FinanceService;
 use Packages\Households\Models\Household;
+use Packages\Ownerships\Models\Ownership;
 use Packages\Properties\Models\Property;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Role;
 
 it('calculates property balances from posted ledger entries', function (): void {
     Date::setTestNow('2026-08-03 10:00:00');
@@ -138,6 +142,59 @@ it('runs monthly levies and invoices through the finance service', function (): 
         ->and(BillingInvoice::query()->count())->toBe(1);
 });
 
+it('syncs billing accounts from active properties and ownerships', function (): void {
+    $owner = User::factory()->create([
+        'name' => 'Levy Owner',
+        'email' => 'levy.owner@example.test',
+    ]);
+    $property = Property::create([
+        'property_number' => '15',
+        'street' => 'Avoset Road',
+        'section' => 'AR',
+        'status' => 'active',
+    ]);
+
+    Ownership::create([
+        'owner_id' => $owner->id,
+        'property_id' => $property->id,
+        'start_date' => '2025-01-01',
+        'ownership_percentage' => 100,
+    ]);
+
+    $this->artisan('billing:sync-accounts', ['--amount' => '700'])
+        ->assertSuccessful();
+
+    expect(BillingAccount::query()->count())->toBe(1)
+        ->and(BillingAccount::query()->value('owner_user_id'))->toBe($owner->id)
+        ->and(BillingAccount::query()->value('owner_name'))->toBe('Levy Owner')
+        ->and(BillingAccount::query()->value('owner_email'))->toBe('levy.owner@example.test')
+        ->and(BillingAccount::query()->value('property_reference'))->toBe('15 Avoset Road')
+        ->and(BillingAccount::query()->value('monthly_levy_amount'))->toBe('700.00');
+});
+
+it('syncs billing accounts from households when ownerships are missing', function (): void {
+    $property = Property::create([
+        'property_number' => '16',
+        'street' => 'Avoset Road',
+        'section' => 'AR',
+        'status' => 'active',
+    ]);
+
+    Household::create([
+        'property_id' => $property->id,
+        'household_name' => 'Fallback Household',
+        'payment_status' => 'current',
+    ]);
+
+    $this->artisan('billing:sync-accounts', ['--amount' => '650'])
+        ->assertSuccessful();
+
+    expect(BillingAccount::query()->count())->toBe(1)
+        ->and(BillingAccount::query()->value('owner_user_id'))->toBeNull()
+        ->and(BillingAccount::query()->value('owner_name'))->toBe('Fallback Household')
+        ->and(BillingAccount::query()->value('monthly_levy_amount'))->toBe('650.00');
+});
+
 it('records and allocates billing payments through the finance service', function (): void {
     $account = BillingAccount::create([
         'account_number' => 'ACC-1002',
@@ -204,6 +261,8 @@ it('creates recurring payments and EFT imports from typed finance data', functio
 
 it('posts ledger entries from the financials Livewire page', function (): void {
     $user = User::factory()->create();
+    Role::findOrCreate('managing-agent', 'web');
+    $user->assignRole('managing-agent');
     $property = Property::create([
         'property_number' => 'D-404',
         'street' => 'Village Road',
@@ -226,4 +285,140 @@ it('posts ledger entries from the financials Livewire page', function (): void {
 
     expect(app(FinanceService::class)->balanceForProperty($property))->toBe('50.00')
         ->and(LedgerEntry::query()->where('description', 'Meter reading correction')->exists())->toBeTrue();
+});
+
+it('filters billing accounts on the payment form', function (): void {
+    $user = User::factory()->create();
+
+    BillingAccount::create([
+        'account_number' => 'ACC-ALPHA',
+        'owner_name' => 'Alpha Owner',
+        'property_reference' => '10 Avoset Road',
+        'monthly_levy_amount' => 700,
+    ]);
+    BillingAccount::create([
+        'account_number' => 'ACC-BETA',
+        'owner_user_id' => $user->id,
+        'owner_email' => $user->email,
+        'owner_name' => 'Beta Owner',
+        'property_reference' => '22 Langeberg Avenue',
+        'monthly_levy_amount' => 700,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(ManageFinancials::class)
+        ->set('tab', 'payments')
+        ->set('paymentAccountSearch', 'Langeberg')
+        ->assertSee('ACC-BETA')
+        ->assertSee('22 Langeberg Avenue')
+        ->assertDontSee('ACC-ALPHA');
+});
+
+it('requires and stores proof of payment from the payment form', function (): void {
+    Storage::fake('local');
+
+    $user = User::factory()->create();
+    $account = BillingAccount::create([
+        'account_number' => 'ACC-PROOF',
+        'owner_user_id' => $user->id,
+        'owner_email' => $user->email,
+        'owner_name' => 'Proof Owner',
+        'property_reference' => '15 Avoset Road',
+        'monthly_levy_amount' => 700,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(ManageFinancials::class)
+        ->set('tab', 'payments')
+        ->set('paymentBillingAccountId', $account->id)
+        ->set('paymentAmount', '700.00')
+        ->set('paymentDate', '2026-08-10')
+        ->set('paymentReference', 'EFT-555')
+        ->set('paymentMethod', 'eft')
+        ->set('paymentProof', UploadedFile::fake()->create('proof.pdf', 100, 'application/pdf'))
+        ->call('recordPayment')
+        ->assertHasNoErrors()
+        ->assertSee('Payment recorded and allocated.');
+
+    $payment = BillingPayment::query()->firstOrFail();
+
+    expect($payment->proof_disk)->toBe('local')
+        ->and($payment->recorded_by_id)->toBe($user->id)
+        ->and($payment->proof_original_name)->toBe('proof.pdf')
+        ->and($payment->proof_mime_type)->toBe('application/pdf')
+        ->and($payment->proof_path)->not->toBeNull();
+
+    Storage::disk('local')->assertExists($payment->proof_path);
+});
+
+it('downloads proof of payment for the account owner', function (): void {
+    Storage::fake('local');
+
+    $owner = User::factory()->create(['email' => 'proof-owner@example.test']);
+    $account = BillingAccount::create([
+        'account_number' => 'ACC-OWNER-PROOF',
+        'owner_user_id' => $owner->id,
+        'owner_name' => 'Proof Owner',
+        'owner_email' => $owner->email,
+        'property_reference' => '16 Avoset Road',
+        'monthly_levy_amount' => 700,
+    ]);
+    $path = 'payment-proofs/2026/08/proof.pdf';
+
+    Storage::disk('local')->put($path, 'proof');
+
+    $payment = BillingPayment::create([
+        'billing_account_id' => $account->id,
+        'payment_date' => '2026-08-10',
+        'amount' => 700,
+        'reference' => 'EFT-OWNER',
+        'method' => 'eft',
+        'proof_disk' => 'local',
+        'proof_path' => $path,
+        'proof_original_name' => 'owner-proof.pdf',
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('finance.payments.proof', $payment))
+        ->assertOk()
+        ->assertDownload('owner-proof.pdf');
+});
+
+it('shows residents only the payments they submitted', function (): void {
+    $resident = User::factory()->create(['email' => 'resident-payments@example.test']);
+    $otherResident = User::factory()->create(['email' => 'other-payments@example.test']);
+    $account = BillingAccount::create([
+        'account_number' => 'ACC-RESIDENT',
+        'owner_user_id' => $resident->id,
+        'owner_name' => 'Resident Owner',
+        'owner_email' => $resident->email,
+        'property_reference' => '18 Avoset Road',
+        'monthly_levy_amount' => 700,
+    ]);
+
+    BillingPayment::create([
+        'billing_account_id' => $account->id,
+        'recorded_by_id' => $resident->id,
+        'payment_date' => '2026-08-10',
+        'amount' => 700,
+        'reference' => 'EFT-MINE',
+        'method' => 'eft',
+    ]);
+    BillingPayment::create([
+        'billing_account_id' => $account->id,
+        'recorded_by_id' => $otherResident->id,
+        'payment_date' => '2026-08-11',
+        'amount' => 700,
+        'reference' => 'EFT-OTHER',
+        'method' => 'eft',
+    ]);
+
+    $this->actingAs($resident);
+
+    Livewire::test(ManageFinancials::class)
+        ->assertSet('tab', 'payments')
+        ->assertSee('EFT-MINE')
+        ->assertDontSee('EFT-OTHER');
 });

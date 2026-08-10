@@ -5,6 +5,7 @@ namespace Packages\Finance\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Packages\Finance\DTOs\LedgerEntryData;
 use Packages\Finance\Models\LedgerTransaction;
@@ -45,9 +46,12 @@ class ImportFinanceLedger extends Command
             $data = $this->row($headers, $row);
 
             try {
+                $street = $this->required($data, 'street');
+                $propertyNumber = $this->required($data, 'property_number');
+
                 $property = Property::query()
-                    ->where('property_number', $this->required($data, 'property_number'))
-                    ->where('street', $this->required($data, 'street'))
+                    ->whereIn(DB::raw('LOWER(property_number)'), $this->propertyNumberMatches($propertyNumber))
+                    ->whereIn('street', $this->streetMatches($street))
                     ->firstOrFail();
 
                 $externalReference = $this->nullable($data, 'external_reference');
@@ -116,7 +120,53 @@ class ImportFinanceLedger extends Command
 
     private function headers($handle): array
     {
-        return array_map(fn (string $header): string => Str::snake(trim($header)), fgetcsv($handle) ?: []);
+        return array_map(fn (string $header): string => Str::snake(trim($this->stripBom($header))), fgetcsv($handle) ?: []);
+    }
+
+    private function stripBom(string $value): string
+    {
+        return preg_replace('/^\xEF\xBB\xBF/', '', $value) ?? $value;
+    }
+
+    private function streetMatches(string $street): array
+    {
+        return array_values(array_unique([$street, $this->canonicalStreet($street)]));
+    }
+
+    private function propertyNumberMatches(string $propertyNumber): array
+    {
+        $compact = preg_replace('/\s+/', '', $propertyNumber) ?? $propertyNumber;
+        $withoutSeparators = preg_replace('/[\s-]+/', '', $propertyNumber) ?? $propertyNumber;
+        $hyphenated = preg_replace('/\s*-\s*/', '-', $propertyNumber) ?? $propertyNumber;
+        $unitSuffix = preg_match('/^(\d{2})(\d)$/', $withoutSeparators, $matches) === 1
+            ? $matches[1].'-'.$matches[2]
+            : $propertyNumber;
+
+        return collect([$propertyNumber, $compact, $withoutSeparators, $hyphenated, $unitSuffix])
+            ->map(fn (string $value): string => Str::lower(trim($value)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function canonicalStreet(string $street): string
+    {
+        return [
+            'Avocet' => 'Avoset Road',
+            'Crake' => 'Crake Place',
+            'Georgina' => 'Georgina Street',
+            'Groenkloof' => 'Groenkloof Street',
+            'Katberg' => 'Katberg Street',
+            'Langberg' => 'Langeberg Avenue',
+            'Langeberg' => 'Langeberg Avenue',
+            'Majuba' => 'Majuba Street',
+            'Platberg' => 'Platberg Street',
+            'Rooiberg' => 'Rooiberg Oord',
+            'Soutpansberg' => 'Soutpansberg Drive',
+            'Tafelkop' => 'Tafelberg Street',
+            'Vumba' => 'Vunba Street',
+        ][$street] ?? $street;
     }
 
     private function row(array $headers, array $row): array

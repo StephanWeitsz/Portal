@@ -13,7 +13,7 @@ use Packages\Occupancy\Models\Occupancy;
 use Packages\Occupancy\Models\Occupant;
 use Packages\Properties\Models\Property;
 
-#[Signature('occupancy:import {file} {--dry-run}')]
+#[Signature('occupancy:import {file} {--dry-run} {--fresh}')]
 #[Description('Import occupants and occupancy records from a CSV file')]
 class ImportOccupancy extends Command
 {
@@ -36,76 +36,180 @@ class ImportOccupancy extends Command
         }
 
         $headers = $this->headers($handle);
-        $count = 0;
+        $rows = $this->rows($handle, $headers);
 
-        while (($row = fgetcsv($handle)) !== false) {
-            if ($this->blankRow($row)) {
-                continue;
-            }
+        fclose($handle);
 
-            $data = $this->row($headers, $row);
+        if ($this->option('fresh') && ! $this->option('dry-run')) {
+            $failed = $this->preflight($rows);
 
-            try {
-                DB::transaction(function () use ($data, &$count): void {
-                    $property = $this->property($data);
+            if ($failed !== []) {
+                if (count($failed) >= count($rows)) {
+                    $this->warn('Occupancy import preflight failed. No records were cleared.');
+                    $this->report(0, $failed);
 
-                    if ($this->option('dry-run')) {
-                        $this->line("Would import occupancy for {$data['occupant_name']} at {$property->property_number} {$property->street}");
-                        $count++;
+                    return Command::FAILURE;
+                }
 
-                        return;
-                    }
+                $this->warn('Occupancy import preflight found rows that will be skipped.');
+                $this->report(0, $failed);
 
-                    $household = $this->household($property, $data);
-                    $user = $this->user($data);
-                    $occupant = $this->occupant($household, $user, $data);
-
-                    Occupancy::query()->updateOrCreate(
-                        [
-                            'occupant_id' => $occupant->id,
-                            'property_id' => $property->id,
-                            'start_date' => $this->value($data, 'start_date', today()->toDateString()),
-                        ],
-                        [
-                            'resident_id' => $user?->id,
-                            'end_date' => $this->nullable($data, 'end_date'),
-                            'status' => $this->value($data, 'status', 'resident'),
-                        ]
-                    );
-
-                    $this->line("Imported occupancy for {$occupant->name} at {$property->property_number} {$property->street}");
-                    $count++;
-                });
-            } catch (\Throwable $exception) {
-                $this->error('Row '.($count + 2).": {$exception->getMessage()}");
-
-                return Command::FAILURE;
+                if (! $this->confirm('Clear existing occupancy and occupant records, then import the rows that pass validation?')) {
+                    return Command::SUCCESS;
+                }
             }
         }
 
-        fclose($handle);
-        $this->info(($this->option('dry-run') ? 'Validated' : 'Imported')." {$count} occupancy records.");
+        if ($this->option('fresh')) {
+            if ($this->option('dry-run')) {
+                $this->warn('Dry run: would clear ALL occupancy and occupant records.');
+            } else {
+                if ($failed === [] && ! $this->confirm('This will delete ALL occupancy and occupant records. Continue?')) {
+                    return Command::SUCCESS;
+                }
 
-        return Command::SUCCESS;
+                $this->warn('Clearing occupancy and occupant tables...');
+                DB::statement('SET FOREIGN_KEY_CHECKS=0');
+                Occupancy::truncate();
+                Occupant::truncate();
+                DB::statement('SET FOREIGN_KEY_CHECKS=1');
+                $this->info('Occupancy and occupant tables cleared.');
+            }
+        }
+
+        $successful = 0;
+        $failed = [];
+
+        foreach ($rows as $row) {
+            try {
+                DB::transaction(function () use ($row, &$successful): void {
+                    $this->importOccupancy($row['data']);
+                    $successful++;
+                });
+            } catch (\Throwable $exception) {
+                $failed[] = [
+                    'row' => $row['number'],
+                    'property_number' => $row['data']['property_number'] ?? '',
+                    'street' => $row['data']['street'] ?? '',
+                    'occupant_name' => $row['data']['occupant_name'] ?? '',
+                    'error' => $exception->getMessage(),
+                ];
+
+                $this->warn("Skipped row {$row['number']}: {$exception->getMessage()}");
+            }
+        }
+
+        $this->report($successful, $failed);
+
+        return $failed === [] ? Command::SUCCESS : Command::FAILURE;
+    }
+
+    private function importOccupancy(array $data): void
+    {
+        $property = $this->property($data);
+        $household = $this->household($property, $data);
+        $user = $this->user($data);
+
+        if ($this->option('dry-run')) {
+            $this->line("Would import occupancy for {$data['occupant_name']} at {$property->property_number} {$property->street}");
+
+            return;
+        }
+
+        $occupant = $this->occupant($household, $user, $data);
+
+        Occupancy::query()->updateOrCreate(
+            [
+                'occupant_id' => $occupant->id,
+                'property_id' => $property->id,
+                'start_date' => $this->value($data, 'start_date', today()->toDateString()),
+            ],
+            [
+                'resident_id' => $user?->id,
+                'end_date' => $this->nullable($data, 'end_date'),
+                'status' => $this->value($data, 'status', 'resident'),
+            ]
+        );
+
+        $this->line("Imported occupancy for {$occupant->name} at {$property->property_number} {$property->street}");
+    }
+
+    private function report(int $successful, array $failed): void
+    {
+        $this->newLine();
+        $this->info('Occupancy import report');
+        $this->line('Successful: '.$successful);
+        $this->line('Failed: '.count($failed));
+
+        if ($failed !== []) {
+            $this->newLine();
+            $this->warn('Failed rows:');
+            $this->table(
+                ['Row', 'Property', 'Street', 'Occupant', 'Error'],
+                array_map(fn (array $failure): array => [
+                    $failure['row'],
+                    $failure['property_number'],
+                    $failure['street'],
+                    $failure['occupant_name'],
+                    $failure['error'],
+                ], $failed)
+            );
+        }
     }
 
     private function property(array $data): Property
     {
-        return Property::query()
-            ->where('property_number', $this->required($data, 'property_number'))
-            ->where('street', $this->required($data, 'street'))
-            ->firstOrFail();
+        $street = $this->required($data, 'street');
+        $streetMatches = $this->streetMatches($street);
+
+        $property = Property::query()
+            ->whereRaw('LOWER(property_number) = ?', [Str::lower($this->required($data, 'property_number'))])
+            ->whereIn('street', $streetMatches)
+            ->first();
+
+        if (! $property) {
+            throw new \InvalidArgumentException("Property not found for property_number {$data['property_number']} and street {$street} (tried: ".implode(', ', $streetMatches).')');
+        }
+
+        return $property;
+    }
+
+    private function streetMatches(string $street): array
+    {
+        return array_values(array_unique([$street, $this->canonicalStreet($street)]));
+    }
+
+    private function canonicalStreet(string $street): string
+    {
+        return [
+            'Avocet' => 'Avoset Road',
+            'Crake' => 'Crake Place',
+            'Georgina' => 'Georgina Street',
+            'Groenkloof' => 'Groenkloof Street',
+            'Katberg' => 'Katberg Street',
+            'Langeberg' => 'Langeberg Avenue',
+            'Majuba' => 'Majuba Street',
+            'Platberg' => 'Platberg Street',
+            'Rooiberg' => 'Rooiberg Oord',
+            'Soutpansberg' => 'Soutpansberg Drive',
+            'Tafelkop' => 'Tafelberg Street',
+            'Vumba' => 'Vunba Street',
+        ][$street] ?? $street;
     }
 
     private function household(Property $property, array $data): Household
     {
-        return Household::query()->firstOrCreate(
-            [
-                'property_id' => $property->id,
-                'household_name' => $this->value($data, 'household_name', "{$property->property_number} {$property->street} Household"),
-            ],
-            ['payment_status' => 'current']
-        );
+        $households = Household::query()->where('property_id', $property->id)->get();
+
+        if ($households->isEmpty()) {
+            throw new \InvalidArgumentException("Household not found for {$property->property_number} {$property->street}");
+        }
+
+        if ($households->count() > 1) {
+            throw new \InvalidArgumentException("Multiple households found for {$property->property_number} {$property->street}; resolve before importing occupancy");
+        }
+
+        return $households->first();
     }
 
     private function user(array $data): ?User
@@ -116,17 +220,7 @@ class ImportOccupancy extends Command
             return null;
         }
 
-        $user = User::query()->firstOrNew(['email' => $email]);
-        $user->name = $this->required($data, 'occupant_name');
-        $user->access_status = $user->access_status ?: 'approved';
-
-        if (! $user->exists) {
-            $user->password = Str::password(32);
-        }
-
-        $user->save();
-
-        return $user;
+        return User::query()->whereRaw('LOWER(email) = ?', [Str::lower($email)])->first();
     }
 
     private function occupant(Household $household, ?User $user, array $data): Occupant
@@ -153,12 +247,61 @@ class ImportOccupancy extends Command
 
     private function headers($handle): array
     {
-        return array_map(fn (string $header): string => Str::snake(trim($header)), fgetcsv($handle) ?: []);
+        return array_map(fn (string $header): string => Str::snake(trim($this->stripBom($header))), fgetcsv($handle) ?: []);
+    }
+
+    private function stripBom(string $value): string
+    {
+        return preg_replace('/^\xEF\xBB\xBF/', '', $value) ?? $value;
     }
 
     private function row(array $headers, array $row): array
     {
         return array_combine($headers, array_pad($row, count($headers), null));
+    }
+
+    private function rows($handle, array $headers): array
+    {
+        $rows = [];
+        $rowNumber = 1;
+
+        while (($row = fgetcsv($handle)) !== false) {
+            $rowNumber++;
+
+            if ($this->blankRow($row)) {
+                continue;
+            }
+
+            $rows[] = [
+                'number' => $rowNumber,
+                'data' => $this->row($headers, $row),
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function preflight(array $rows): array
+    {
+        $failed = [];
+
+        foreach ($rows as $row) {
+            try {
+                $property = $this->property($row['data']);
+                $this->household($property, $row['data']);
+                $this->required($row['data'], 'occupant_name');
+            } catch (\Throwable $exception) {
+                $failed[] = [
+                    'row' => $row['number'],
+                    'property_number' => $row['data']['property_number'] ?? '',
+                    'street' => $row['data']['street'] ?? '',
+                    'occupant_name' => $row['data']['occupant_name'] ?? '',
+                    'error' => $exception->getMessage(),
+                ];
+            }
+        }
+
+        return $failed;
     }
 
     private function required(array $data, string $key): string

@@ -80,6 +80,7 @@ class MarketplaceAds extends Component
 
         return view('marketplace::livewire.pages.marketplace-ads', [
             'ads' => $ads,
+            'myAds' => $marketplace->userAds(auth()->user()),
             'selectedAdIds' => $selectedAdIds,
         ]);
     }

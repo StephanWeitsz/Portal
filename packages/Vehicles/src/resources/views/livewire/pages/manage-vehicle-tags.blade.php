@@ -5,15 +5,27 @@
             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Submit and track your household vehicle tag applications.</p>
         </div>
 
-        <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-            Status
-            <select wire:model.live="filter" class="mt-1 w-full rounded-md border-zinc-300 bg-white text-sm dark:border-zinc-700 dark:bg-zinc-900">
-                <option value="all">All</option>
-                @foreach($states as $value => $label)
-                    <option value="{{ $value }}">{{ $label }}</option>
-                @endforeach
-            </select>
-        </label>
+        <div class="grid w-full gap-3 md:w-auto md:grid-cols-[minmax(260px,360px)_minmax(150px,180px)] md:items-end">
+            <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                Search
+                <input
+                    type="search"
+                    wire:model.live.debounce.300ms="search"
+                    class="mt-1 w-full rounded-md border-zinc-300 bg-white text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    placeholder="Registration, tag, property, or occupant"
+                >
+            </label>
+
+            <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                Status
+                <select wire:model.live="filter" class="mt-1 w-full rounded-md border-zinc-300 bg-white text-sm dark:border-zinc-700 dark:bg-zinc-900">
+                    <option value="all">All</option>
+                    @foreach($states as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+        </div>
     </div>
 
     @if (session('status'))
@@ -101,7 +113,12 @@
 
             <div class="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <div class="border-b border-zinc-200 px-5 py-4 dark:border-zinc-700">
-                    <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Applications</h2>
+                    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                        <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Applications</h2>
+                        @if(trim($search) !== '')
+                            <button type="button" wire:click="clearSearch" class="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400">Clear search</button>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="divide-y divide-zinc-200 dark:divide-zinc-700">
@@ -126,7 +143,9 @@
                             </div>
                         </div>
                     @empty
-                        <div class="px-5 py-8 text-sm text-zinc-500">No vehicle tag applications found.</div>
+                        <div class="px-5 py-8 text-sm text-zinc-500">
+                            {{ trim($search) !== '' ? 'No vehicle tag applications match your search.' : 'No vehicle tag applications found.' }}
+                        </div>
                     @endforelse
                 </div>
 

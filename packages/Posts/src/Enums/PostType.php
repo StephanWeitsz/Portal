@@ -4,6 +4,7 @@ namespace Packages\Posts\Enums;
 
 enum PostType: string
 {
+    case General = 'general';
     case Announcement = 'announcement';
     case Event = 'event';
     case Alert = 'alert';
@@ -15,6 +16,7 @@ enum PostType: string
     public function label(): string
     {
         return match ($this) {
+            self::General => 'General post',
             self::Announcement => 'Announcement',
             self::Event => 'Event',
             self::Alert => 'Alert',
@@ -31,7 +33,6 @@ enum PostType: string
             self::Announcement,
             self::Alert,
             self::Incident,
-            self::Poll,
             self::Notice,
         ], true);
     }

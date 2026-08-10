@@ -12,8 +12,10 @@ use Illuminate\View\View;
 
 class ContentController extends Controller
 {
-    public function index(string $section): View
+    public function index(Request $request): View
     {
+        $section = $this->section($request);
+
         return view('posts::admin.content.index', [
             'section' => $section,
             'title' => $this->sectionTitle($section),
@@ -21,13 +23,14 @@ class ContentController extends Controller
         ]);
     }
 
-    public function create(string $section): View
+    public function create(Request $request): View
     {
-        return $this->form($section, new CommunityPost());
+        return $this->form($this->section($request), new CommunityPost());
     }
 
-    public function store(Request $request, string $section): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
+        $section = $this->section($request);
         $data = $this->validated($request, $section);
         $data['user_id'] = auth()->id();
         $data['moderated_by'] = auth()->id();
@@ -37,13 +40,19 @@ class ContentController extends Controller
         return redirect()->route("admin.$section.index")->with('status', $this->sectionTitle($section).' created.');
     }
 
-    public function edit(string $section, CommunityPost $post): View
+    public function edit(Request $request, CommunityPost $post): View
     {
+        $section = $this->section($request);
+        $this->authorizeSectionPost($section, $post);
+
         return $this->form($section, $post);
     }
 
-    public function update(Request $request, string $section, CommunityPost $post): RedirectResponse
+    public function update(Request $request, CommunityPost $post): RedirectResponse
     {
+        $section = $this->section($request);
+        $this->authorizeSectionPost($section, $post);
+
         $data = $this->validated($request, $section);
         if ($data['moderation_status'] === ModerationStatus::Approved->value && ! $post->published_at && empty($data['published_at'])) {
             $data['published_at'] = now();
@@ -54,8 +63,11 @@ class ContentController extends Controller
         return redirect()->route("admin.$section.index")->with('status', $this->sectionTitle($section).' updated.');
     }
 
-    public function destroy(string $section, CommunityPost $post): RedirectResponse
+    public function destroy(Request $request, CommunityPost $post): RedirectResponse
     {
+        $section = $this->section($request);
+        $this->authorizeSectionPost($section, $post);
+
         $post->delete();
         return redirect()->route("admin.$section.index")->with('status', $this->sectionTitle($section).' deleted.');
     }
@@ -76,16 +88,30 @@ class ContentController extends Controller
         return CommunityPost::query()->whereIn('type', array_map(fn ($type) => $type->value, $this->types($section)));
     }
 
+    private function section(Request $request): string
+    {
+        $section = (string) $request->route('section', 'posts');
+
+        abort_unless(in_array($section, ['posts', 'communications'], true), 404);
+
+        return $section;
+    }
+
+    private function authorizeSectionPost(string $section, CommunityPost $post): void
+    {
+        abort_unless(in_array($post->type, $this->types($section), true), 404);
+    }
+
     private function types(string $section): array
     {
         return $section === 'communications'
-            ? [PostType::Announcement, PostType::Alert]
-            : [PostType::Notice, PostType::Event, PostType::MarketplaceAd];
+            ? [PostType::Announcement, PostType::Alert, PostType::MarketplaceAd]
+            : [PostType::General, PostType::Notice, PostType::Poll];
     }
 
     private function sectionTitle(string $section): string
     {
-        return $section === 'communications' ? 'Communication' : 'Posts';
+        return $section === 'communications' ? 'Communications' : 'Posts';
     }
 
     private function validated(Request $request, string $section): array

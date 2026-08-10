@@ -45,9 +45,11 @@ class ImportOwnerships extends Command
 
             try {
                 DB::transaction(function () use ($data, &$count): void {
+                    $street = $this->required($data, 'street');
+
                     $property = Property::query()
-                        ->where('property_number', $this->required($data, 'property_number'))
-                        ->where('street', $this->required($data, 'street'))
+                        ->whereRaw('LOWER(property_number) = ?', [Str::lower($this->required($data, 'property_number'))])
+                        ->whereIn('street', $this->streetMatches($street))
                         ->firstOrFail();
 
                     if ($this->option('dry-run')) {
@@ -97,7 +99,35 @@ class ImportOwnerships extends Command
 
     private function headers($handle): array
     {
-        return array_map(fn (string $header): string => Str::snake(trim($header)), fgetcsv($handle) ?: []);
+        return array_map(fn (string $header): string => Str::snake(trim($this->stripBom($header))), fgetcsv($handle) ?: []);
+    }
+
+    private function stripBom(string $value): string
+    {
+        return preg_replace('/^\xEF\xBB\xBF/', '', $value) ?? $value;
+    }
+
+    private function streetMatches(string $street): array
+    {
+        return array_values(array_unique([$street, $this->canonicalStreet($street)]));
+    }
+
+    private function canonicalStreet(string $street): string
+    {
+        return [
+            'Avocet' => 'Avoset Road',
+            'Crake' => 'Crake Place',
+            'Georgina' => 'Georgina Street',
+            'Groenkloof' => 'Groenkloof Street',
+            'Katberg' => 'Katberg Street',
+            'Langeberg' => 'Langeberg Avenue',
+            'Majuba' => 'Majuba Street',
+            'Platberg' => 'Platberg Street',
+            'Rooiberg' => 'Rooiberg Oord',
+            'Soutpansberg' => 'Soutpansberg Drive',
+            'Tafelkop' => 'Tafelberg Street',
+            'Vumba' => 'Vunba Street',
+        ][$street] ?? $street;
     }
 
     private function row(array $headers, array $row): array

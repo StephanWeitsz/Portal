@@ -1,6 +1,6 @@
 <x-layouts::app :title="$post->exists ? __('Edit '.$title) : __('Add '.$title)">
     @php($heading = $post->exists ? __('Edit '.$title) : __('Add '.$title))
-    @php($subheading = __('Set status to approved and visibility to public to show it on the public notices page.'))
+    @php($subheading = $section === 'communications' ? __('Approve, reject, hide, or expire communications and marketplace ads.') : __('Create and manage general posts, notices, and polls.'))
     @include('admin.partials.header')
 
     <form method="POST" action="{{ $post->exists ? route('admin.'.$section.'.update', $post) : route('admin.'.$section.'.store') }}" class="max-w-4xl space-y-4">

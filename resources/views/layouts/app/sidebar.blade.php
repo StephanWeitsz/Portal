@@ -70,6 +70,12 @@
                         </flux:sidebar.item>
                     @endcan
 
+                    @if (Route::has('community.posts.index'))
+                        <flux:sidebar.item icon="queue-list" :href="route('community.posts.index')" :current="request()->routeIs('community.posts.*')" wire:navigate>
+                            {{ __('Community') }}
+                        </flux:sidebar.item>
+                    @endif
+
                     @can('marketplace.view')
                         <flux:sidebar.item icon="shopping-bag" :href="route('marketplace.index')" :current="request()->routeIs('marketplace.*')" wire:navigate>
                             {{ __('Marketplace') }}
@@ -112,7 +118,7 @@
                             ['route' => 'admin.vehicles.index', 'pattern' => 'admin.vehicles.*', 'icon' => 'truck', 'label' => __('Vehicles')],
                             ['route' => 'admin.committee.index', 'pattern' => 'admin.committee.*', 'icon' => 'shield-check', 'label' => __('Committee')],
                             ['route' => 'admin.posts.index', 'pattern' => 'admin.posts.*', 'icon' => 'queue-list', 'label' => __('Posts')],
-                            ['route' => 'admin.communications.index', 'pattern' => 'admin.communications.*', 'icon' => 'queue-list', 'label' => __('Communication')],
+                            ['route' => 'admin.communications.index', 'pattern' => 'admin.communications.*', 'icon' => 'queue-list', 'label' => __('Communications')],
                             ['route' => 'admin.rules.index', 'pattern' => 'admin.rules.*', 'icon' => 'book-open-text', 'label' => __('HOA rules')],
                             ['route' => 'finance.index', 'pattern' => 'finance.*', 'icon' => 'banknotes', 'label' => __('Financials'), 'can' => 'finance.view'],
                             ['route' => 'admin.audit.index', 'pattern' => 'admin.audit.*', 'icon' => 'queue-list', 'label' => __('Audit'), 'can' => 'audit.view'],

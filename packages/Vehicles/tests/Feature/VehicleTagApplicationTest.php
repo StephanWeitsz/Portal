@@ -175,6 +175,112 @@ it('lets residents submit and admins approve vehicle tag applications', function
         ->and($application->collected_at)->not->toBeNull();
 });
 
+it('filters vehicle approvals by registration tag property and occupant', function (): void {
+    $admin = vehicleUserWithPermissions(['vehicles.view', 'vehicles.approve']);
+    $resident = vehicleUserWithPermissions(['vehicles.view']);
+    $property = Property::create([
+        'property_number' => '8',
+        'street' => 'Crake Place',
+        'status' => 'occupied',
+    ]);
+    $household = Household::create([
+        'property_id' => $property->id,
+        'household_name' => '8 Crake Household',
+        'payment_status' => 'current',
+    ]);
+    $occupant = Occupant::create([
+        'household_id' => $household->id,
+        'user_id' => $resident->id,
+        'name' => 'Amelia Vehicle',
+        'email' => 'amelia.vehicle@example.test',
+    ]);
+
+    $match = VehicleTagApplication::create([
+        'resident_id' => $resident->id,
+        'household_id' => $household->id,
+        'occupant_id' => $occupant->id,
+        'make' => 'Toyota',
+        'model' => 'Corolla',
+        'color' => 'White',
+        'plate_number' => 'CA123456',
+        'state' => Pending::$name,
+        'tag_number' => 'TAG-888',
+    ]);
+    VehicleTagApplication::create([
+        'resident_id' => $admin->id,
+        'make' => 'Honda',
+        'model' => 'Jazz',
+        'color' => 'Blue',
+        'plate_number' => 'ZZ999999',
+        'state' => Pending::$name,
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(ManageVehicleApprovals::class)
+        ->set('search', '8 - Crake Place')
+        ->assertSee($match->plate_number)
+        ->assertDontSee('ZZ999999')
+        ->set('search', 'TAG-888')
+        ->assertSee($match->plate_number)
+        ->assertDontSee('ZZ999999')
+        ->set('search', 'Amelia Vehicle')
+        ->assertSee($match->plate_number)
+        ->assertDontSee('ZZ999999');
+});
+
+it('filters vehicle tag applications by registration tag property and occupant', function (): void {
+    $staff = vehicleUserWithPermissions(['vehicles.view', 'vehicles.approve']);
+    $resident = vehicleUserWithPermissions(['vehicles.view']);
+    $property = Property::create([
+        'property_number' => '8',
+        'street' => 'Crake Place',
+        'status' => 'occupied',
+    ]);
+    $household = Household::create([
+        'property_id' => $property->id,
+        'household_name' => '8 Crake Household',
+        'payment_status' => 'current',
+    ]);
+    $occupant = Occupant::create([
+        'household_id' => $household->id,
+        'user_id' => $resident->id,
+        'name' => 'Farah Swanepoel',
+        'email' => 'farah@example.test',
+    ]);
+
+    $match = VehicleTagApplication::create([
+        'resident_id' => null,
+        'household_id' => $household->id,
+        'occupant_id' => $occupant->id,
+        'make' => 'Isuzu',
+        'model' => 'MUX',
+        'color' => 'White',
+        'plate_number' => 'CX10258',
+        'state' => Approved::$name,
+        'tag_number' => 'TAG-10258',
+    ]);
+    VehicleTagApplication::create([
+        'resident_id' => $staff->id,
+        'make' => 'Honda',
+        'model' => 'Jazz',
+        'color' => 'Blue',
+        'plate_number' => 'ZZ999999',
+        'state' => Approved::$name,
+    ]);
+
+    Livewire::actingAs($staff)
+        ->test(ManageVehicleTags::class)
+        ->set('search', '8 - Crake Place')
+        ->assertSee($match->plate_number)
+        ->assertDontSee('ZZ999999')
+        ->set('search', 'TAG-10258')
+        ->assertSee($match->plate_number)
+        ->assertDontSee('ZZ999999')
+        ->set('search', 'Farah Swanepoel')
+        ->assertSee($match->plate_number)
+        ->assertDontSee('ZZ999999');
+});
+
 it('limits resident searches and lists to the logged in residents linked property', function (): void {
     $resident = vehicleUserWithPermissions(['occupancy.view', 'occupancy.create', 'vehicles.view', 'vehicles.create']);
     $otherResident = vehicleUserWithPermissions(['vehicles.view', 'vehicles.create']);

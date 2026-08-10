@@ -39,8 +39,13 @@ class PostForm extends Component
             return;
         }
 
-        $this->type = PostType::tryFrom((string) $type)?->value ?? PostType::MarketplaceAd->value;
+        $this->type = PostType::tryFrom((string) $type)?->value ?? PostType::General->value;
         $this->authorize('create', CommunityPost::class);
+
+        $selectedType = PostType::from($this->type);
+        if ($selectedType !== PostType::MarketplaceAd && ! auth()->user()?->can('createType', [CommunityPost::class, $selectedType])) {
+            $this->type = PostType::General->value;
+        }
     }
 
     public function addPollOption(): void
@@ -88,11 +93,24 @@ class PostForm extends Component
         $post->save();
         $uploads->storeImages($post, array_filter($this->images, fn ($image) => $image instanceof TemporaryUploadedFile));
 
+        if ($type === PostType::MarketplaceAd) {
+            return redirect()
+                ->route('marketplace.index')
+                ->with('status', 'Your marketplace ad has been submitted for approval.');
+        }
+
         return redirect()->route('community.posts.show', $post);
     }
 
     public function render()
     {
-        return view('posts::livewire.pages.post-form', ['types' => PostType::cases()]);
+        $types = $this->type === PostType::MarketplaceAd->value
+            ? [PostType::MarketplaceAd]
+            : array_values(array_filter(
+                [PostType::General, PostType::Notice, PostType::Poll],
+                fn (PostType $type): bool => auth()->user()?->can('createType', [CommunityPost::class, $type]) ?? false,
+            ));
+
+        return view('posts::livewire.pages.post-form', ['types' => $types]);
     }
 }

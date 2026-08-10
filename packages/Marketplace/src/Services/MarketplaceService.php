@@ -38,6 +38,16 @@ class MarketplaceService extends BaseService implements MarketplaceServiceContra
             ->paginate(12);
     }
 
+    public function userAds(User $user): LengthAwarePaginator
+    {
+        return CommunityPost::query()
+            ->with(['images'])
+            ->where('type', PostType::MarketplaceAd)
+            ->where('user_id', $user->getKey())
+            ->latest()
+            ->paginate(6, ['*'], 'my_ads_page');
+    }
+
     public function selectAd(CommunityPost $ad, User $user, MarketplaceData $data): MarketplaceAdSelection
     {
         abort_unless($ad->type === PostType::MarketplaceAd, 404);

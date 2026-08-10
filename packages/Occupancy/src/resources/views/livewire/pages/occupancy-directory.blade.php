@@ -127,6 +127,24 @@
         </form>
     @endcanany
 
+    <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <label class="block w-full text-sm font-medium md:max-w-md">
+            {{ __('Search residents') }}
+            <input
+                type="search"
+                wire:model.live.debounce.300ms="recordSearch"
+                class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950"
+                placeholder="{{ __('Name, email, phone, property, or status') }}"
+            >
+        </label>
+
+        @if (trim($recordSearch) !== '')
+            <button type="button" wire:click="clearRecordSearch" class="rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800">
+                {{ __('Clear search') }}
+            </button>
+        @endif
+    </div>
+
     <div class="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700">
         <table class="w-full text-left text-sm">
             <thead class="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
@@ -173,7 +191,9 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-8 text-center text-neutral-500">{{ __('No resident records yet.') }}</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-neutral-500">
+                            {{ trim($recordSearch) !== '' ? __('No resident records match your search.') : __('No resident records yet.') }}
+                        </td>
                     </tr>
                 @endforelse
             </tbody>
