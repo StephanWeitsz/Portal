@@ -18,7 +18,7 @@ fi
 sudo systemctl status mariadb --no-pager
 
 echo "Clearing Laravel caches..."
-php artisan optimizer:clear
+php artisan optimize:clear
 
 echo "Starting Laravel server at http://${HOST}:${PORT}"
 php artisan serve --host="$HOST" --port="$PORT"
