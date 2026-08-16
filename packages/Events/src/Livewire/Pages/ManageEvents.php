@@ -27,6 +27,8 @@ class ManageEvents extends Component
 
     public ?int $editingEventId = null;
 
+    public string $calendarMonth = '';
+
     public string $title = '';
 
     public string $description = '';
@@ -43,6 +45,8 @@ class ManageEvents extends Component
 
     public string $rsvpClosesAt = '';
 
+    public bool $proxyVotingEnabled = false;
+
     public bool $isPublished = true;
 
     public array $reminderOffsets = [1440, 60];
@@ -52,14 +56,36 @@ class ManageEvents extends Component
 
     public int $partySize = 1;
 
+    public string $rsvpStatus = CommunityEventRsvp::STATUS_CONFIRMED;
+
     public string $rsvpNote = '';
+
+    public string $proxyName = '';
+
+    public string $proxyContact = '';
 
     public function mount(): void
     {
         $this->authorize('viewAny', CommunityEvent::class);
         $this->selectedEventId = request()->integer('event') ?: null;
+        $this->calendarMonth = now()->startOfMonth()->toDateString();
         $this->startsAt = now()->addDay()->format('Y-m-d\\TH:i');
         $this->endsAt = now()->addDay()->addHour()->format('Y-m-d\\TH:i');
+    }
+
+    public function previousCalendarMonth(): void
+    {
+        $this->calendarMonth = Carbon::parse($this->calendarMonth)->subMonthNoOverflow()->startOfMonth()->toDateString();
+    }
+
+    public function nextCalendarMonth(): void
+    {
+        $this->calendarMonth = Carbon::parse($this->calendarMonth)->addMonthNoOverflow()->startOfMonth()->toDateString();
+    }
+
+    public function currentCalendarMonth(): void
+    {
+        $this->calendarMonth = now()->startOfMonth()->toDateString();
     }
 
     public function save(): void
@@ -78,6 +104,7 @@ class ManageEvents extends Component
             'allDay' => ['boolean'],
             'rsvpLimit' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'rsvpClosesAt' => ['nullable', 'date', 'before_or_equal:startsAt'],
+            'proxyVotingEnabled' => ['boolean'],
             'isPublished' => ['boolean'],
             'reminderOffsets' => ['array'],
             'reminderOffsets.*' => ['integer', 'min:15', 'max:43200'],
@@ -97,6 +124,7 @@ class ManageEvents extends Component
             'all_day' => $data['allDay'],
             'rsvp_limit' => $data['rsvpLimit'],
             'rsvp_closes_at' => filled($data['rsvpClosesAt']) ? Carbon::parse($data['rsvpClosesAt']) : null,
+            'proxy_voting_enabled' => $data['proxyVotingEnabled'],
             'is_published' => $data['isPublished'],
             'published_at' => $data['isPublished'] ? ($event->published_at ?? now()) : null,
             'calendar_metadata' => [
@@ -136,6 +164,7 @@ class ManageEvents extends Component
         $this->allDay = $event->all_day;
         $this->rsvpLimit = $event->rsvp_limit;
         $this->rsvpClosesAt = $event->rsvp_closes_at?->format('Y-m-d\\TH:i') ?? '';
+        $this->proxyVotingEnabled = $event->proxy_voting_enabled;
         $this->isPublished = $event->is_published;
         $this->reminderOffsets = $event->reminders->pluck('minutes_before')->all() ?: [1440, 60];
     }
@@ -154,15 +183,28 @@ class ManageEvents extends Component
         $this->authorize('rsvp', $event);
 
         $data = $this->validate([
+            'rsvpStatus' => ['required', 'in:'.implode(',', [
+                CommunityEventRsvp::STATUS_CONFIRMED,
+                CommunityEventRsvp::STATUS_NOT_ATTENDING,
+                CommunityEventRsvp::STATUS_PROXY,
+            ])],
             'partySize' => ['required', 'integer', 'min:1', 'max:20'],
             'rsvpNote' => ['nullable', 'string', 'max:1000'],
+            'proxyName' => ['nullable', 'string', 'max:160', 'required_if:rsvpStatus,'.CommunityEventRsvp::STATUS_PROXY],
+            'proxyContact' => ['nullable', 'string', 'max:160'],
         ]);
+
+        if ($data['rsvpStatus'] === CommunityEventRsvp::STATUS_PROXY && ! $event->proxy_voting_enabled) {
+            $this->addError('rsvpStatus', 'Proxy nomination is not enabled for this event.');
+
+            return;
+        }
 
         $existing = $event->rsvps()->where('resident_id', auth()->id())->first();
         $currentPartySize = $existing?->status === CommunityEventRsvp::STATUS_CONFIRMED ? $existing->party_size : 0;
         $remaining = $event->rsvp_limit === null ? null : $event->remainingSpots() + $currentPartySize;
 
-        if ($remaining !== null && $data['partySize'] > $remaining) {
+        if ($data['rsvpStatus'] === CommunityEventRsvp::STATUS_CONFIRMED && $remaining !== null && $data['partySize'] > $remaining) {
             $this->addError('partySize', 'Only '.$remaining.' RSVP spot(s) remain.');
 
             return;
@@ -171,18 +213,25 @@ class ManageEvents extends Component
         $rsvp = $event->rsvps()->updateOrCreate(
             ['resident_id' => auth()->id()],
             [
-                'party_size' => $data['partySize'],
-                'status' => CommunityEventRsvp::STATUS_CONFIRMED,
+                'party_size' => $data['rsvpStatus'] === CommunityEventRsvp::STATUS_CONFIRMED ? $data['partySize'] : 0,
+                'status' => $data['rsvpStatus'],
                 'note' => $data['rsvpNote'] ?: null,
+                'proxy_name' => $data['rsvpStatus'] === CommunityEventRsvp::STATUS_PROXY ? trim($data['proxyName']) : null,
+                'proxy_contact' => $data['rsvpStatus'] === CommunityEventRsvp::STATUS_PROXY && filled($data['proxyContact']) ? trim($data['proxyContact']) : null,
                 'cancelled_at' => null,
             ],
         );
 
-        auth()->user()->notify(new CommunityEventRsvpConfirmed($rsvp->load('event')));
+        if ($rsvp->status === CommunityEventRsvp::STATUS_CONFIRMED) {
+            auth()->user()->notify(new CommunityEventRsvpConfirmed($rsvp->load('event')));
+        }
 
-        activity('events')->causedBy(auth()->user())->performedOn($event)->log('event rsvp confirmed');
+        activity('events')->causedBy(auth()->user())->performedOn($event)->log('event rsvp response saved');
 
-        session()->flash('status', 'RSVP confirmed.');
+        $this->reset(['rsvpNote', 'proxyName', 'proxyContact']);
+        $this->rsvpStatus = CommunityEventRsvp::STATUS_CONFIRMED;
+
+        session()->flash('status', 'RSVP response saved.');
     }
 
     public function cancelRsvp(): void
@@ -216,6 +265,8 @@ class ManageEvents extends Component
         return view('events::livewire.pages.manage-events', [
             'events' => $this->eventQuery()->with(['images'])->orderBy('starts_at')->paginate(10),
             'selectedEvent' => $this->selectedEvent(),
+            'calendarLabel' => Carbon::parse($this->calendarMonth)->format('F Y'),
+            'calendarDays' => $this->calendarDays(),
         ]);
     }
 
@@ -244,9 +295,42 @@ class ManageEvents extends Component
         }
     }
 
+    private function calendarDays(): array
+    {
+        $month = Carbon::parse($this->calendarMonth)->startOfMonth();
+        $calendarStart = $month->copy()->subDays(2);
+        $calendarEnd = $month->copy()->endOfMonth()->addDays(2);
+
+        $eventsByDate = $this->eventQuery()
+            ->whereBetween('starts_at', [$calendarStart->copy()->startOfDay(), $calendarEnd->copy()->endOfDay()])
+            ->orderBy('starts_at')
+            ->get()
+            ->groupBy(fn (CommunityEvent $event): string => $event->starts_at->toDateString());
+
+        $days = [];
+        $day = $calendarStart->copy();
+
+        while ($day->lte($calendarEnd)) {
+            $dateKey = $day->toDateString();
+
+            $days[] = [
+                'date' => $dateKey,
+                'day' => $day->day,
+                'weekday' => $day->format('D'),
+                'isCurrentMonth' => $day->month === $month->month,
+                'isToday' => $day->isToday(),
+                'events' => $eventsByDate->get($dateKey, collect()),
+            ];
+
+            $day->addDay();
+        }
+
+        return $days;
+    }
+
     private function resetForm(): void
     {
-        $this->reset(['editingEventId', 'title', 'description', 'location', 'rsvpLimit', 'rsvpClosesAt', 'uploadedImages']);
+        $this->reset(['editingEventId', 'title', 'description', 'location', 'rsvpLimit', 'rsvpClosesAt', 'proxyVotingEnabled', 'uploadedImages']);
         $this->startsAt = now()->addDay()->format('Y-m-d\\TH:i');
         $this->endsAt = now()->addDay()->addHour()->format('Y-m-d\\TH:i');
         $this->allDay = false;

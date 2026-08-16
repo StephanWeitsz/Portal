@@ -64,6 +64,16 @@ class CommunityPost extends Model
         return $this->hasMany(CommunityPostReaction::class);
     }
 
+    public function pollVotes(): HasMany
+    {
+        return $this->hasMany(CommunityPostPollVote::class);
+    }
+
+    public function marketplaceSelections(): HasMany
+    {
+        return $this->hasMany(\Packages\Marketplace\Models\MarketplaceAdSelection::class);
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(CommunityPostReport::class);

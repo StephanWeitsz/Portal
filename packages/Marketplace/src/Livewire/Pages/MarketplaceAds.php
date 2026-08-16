@@ -51,7 +51,7 @@ class MarketplaceAds extends Component
         $this->selectedAdId = $ad->id;
         $this->selectionNote = '';
 
-        session()->flash('status', 'Marketplace ad selected.');
+        session()->flash('status', 'Interest note sent to the ad owner.');
     }
 
     public function removeSelection(int $adId, MarketplaceService $marketplace): void
@@ -66,7 +66,7 @@ class MarketplaceAds extends Component
             $this->selectedAdId = null;
         }
 
-        session()->flash('status', 'Marketplace selection removed.');
+        session()->flash('status', 'Marketplace interest removed.');
     }
 
     public function render(MarketplaceService $marketplace): View

@@ -8,12 +8,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['community_event_id', 'resident_id', 'party_size', 'status', 'note', 'cancelled_at'])]
+#[Fillable(['community_event_id', 'resident_id', 'party_size', 'status', 'note', 'proxy_name', 'proxy_contact', 'cancelled_at'])]
 class CommunityEventRsvp extends Model
 {
     public const STATUS_CONFIRMED = 'confirmed';
 
     public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUS_NOT_ATTENDING = 'not_attending';
+
+    public const STATUS_PROXY = 'proxy';
 
     protected function casts(): array
     {
@@ -35,6 +39,11 @@ class CommunityEventRsvp extends Model
     public function scopeConfirmed(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_CONFIRMED);
+    }
+
+    public function scopeActiveResponse(Builder $query): Builder
+    {
+        return $query->whereIn('status', [self::STATUS_CONFIRMED, self::STATUS_NOT_ATTENDING, self::STATUS_PROXY]);
     }
 
     public function cancel(): void

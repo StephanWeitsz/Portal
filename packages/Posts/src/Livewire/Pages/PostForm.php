@@ -23,6 +23,7 @@ class PostForm extends Component
     public string $body = '';
     public bool $commentsEnabled = true;
     public array $pollOptions = ['', ''];
+    public bool $pollAnonymous = true;
     public array $images = [];
 
     public function mount(?CommunityPost $post = null, ?string $type = null): void
@@ -35,7 +36,10 @@ class PostForm extends Component
             $this->title = $post->title;
             $this->body = (string) $post->body;
             $this->commentsEnabled = $post->comments_enabled;
-            $this->pollOptions = data_get($post->metadata, 'poll.options', ['', '']);
+            $this->pollOptions = collect(data_get($post->metadata, 'poll.options', ['', '']))
+                ->map(fn ($option) => is_array($option) ? ($option['label'] ?? '') : $option)
+                ->all();
+            $this->pollAnonymous = (bool) data_get($post->metadata, 'poll.anonymous', true);
             return;
         }
 
@@ -68,6 +72,7 @@ class PostForm extends Component
             'commentsEnabled' => ['boolean'],
             'pollOptions' => ['array'],
             'pollOptions.*' => ['nullable', 'string', 'max:120'],
+            'pollAnonymous' => ['boolean'],
             'images' => ['array', 'max:8'],
             'images.*' => ['image', 'max:4096'],
         ]);
@@ -77,7 +82,18 @@ class PostForm extends Component
 
         $metadata = [];
         if ($type === PostType::Poll) {
-            $metadata['poll'] = ['options' => array_values(array_filter($this->pollOptions, fn ($option) => trim((string) $option) !== ''))];
+            $options = array_values(array_filter($this->pollOptions, fn ($option) => trim((string) $option) !== ''));
+            $metadata['poll'] = [
+                'anonymous' => $this->pollAnonymous,
+                'options' => array_map(
+                    fn (string $option, int $index): array => [
+                        'key' => 'option_'.$index.'_'.substr(sha1($option), 0, 10),
+                        'label' => trim($option),
+                    ],
+                    $options,
+                    array_keys($options),
+                ),
+            ];
         }
 
         $post = $this->post?->exists ? $this->post : new CommunityPost(['user_id' => auth()->id()]);

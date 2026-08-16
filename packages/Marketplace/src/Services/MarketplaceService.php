@@ -23,7 +23,7 @@ class MarketplaceService extends BaseService implements MarketplaceServiceContra
     public function activeAds(?string $search = null): LengthAwarePaginator
     {
         return CommunityPost::query()
-            ->with(['author', 'images'])
+            ->with(['author', 'images', 'marketplaceSelections.user'])
             ->withCount('reactions')
             ->where('type', PostType::MarketplaceAd)
             ->where('moderation_status', ModerationStatus::Approved)
@@ -41,7 +41,7 @@ class MarketplaceService extends BaseService implements MarketplaceServiceContra
     public function userAds(User $user): LengthAwarePaginator
     {
         return CommunityPost::query()
-            ->with(['images'])
+            ->with(['images', 'marketplaceSelections.user'])
             ->where('type', PostType::MarketplaceAd)
             ->where('user_id', $user->getKey())
             ->latest()

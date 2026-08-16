@@ -3,6 +3,7 @@
 namespace Packages\Posts\Livewire\Pages;
 
 use Packages\Posts\Enums\ModerationStatus;
+use Packages\Posts\Enums\PostType;
 use Packages\Posts\Enums\ReactionType;
 use Packages\Posts\Models\CommunityPost;
 use Packages\Posts\Models\CommunityPostComment;
@@ -17,11 +18,13 @@ class PostShow extends Component
     public string $comment = '';
     public string $reportReason = 'spam';
     public string $reportDetails = '';
+    public string $selectedPollOption = '';
 
     public function mount(CommunityPost $post): void
     {
         $this->authorize('view', $post);
         $this->post = $post;
+        $this->selectedPollOption = (string) $post->pollVotes()->where('user_id', auth()->id())->value('option_key');
     }
 
     public function react(string $type): void
@@ -43,6 +46,27 @@ class PostShow extends Component
         $this->authorize('create', [CommunityPostComment::class, $this->post]);
         $this->post->comments()->create(['user_id' => auth()->id(), 'body' => $this->comment, 'moderation_status' => ModerationStatus::Approved]);
         $this->reset('comment');
+    }
+
+    public function votePoll(): void
+    {
+        $this->authorize('view', $this->post);
+        abort_unless($this->post->type === PostType::Poll, 404);
+
+        $options = collect($this->pollOptions());
+
+        $data = $this->validate([
+            'selectedPollOption' => ['required', 'string'],
+        ]);
+
+        abort_unless($options->contains('key', $data['selectedPollOption']), 422);
+
+        $this->post->pollVotes()->updateOrCreate(
+            ['user_id' => auth()->id()],
+            ['option_key' => $data['selectedPollOption']],
+        );
+
+        session()->flash('community-status', 'Your poll vote has been saved.');
     }
 
     public function deleteComment(int $commentId): void
@@ -70,11 +94,63 @@ class PostShow extends Component
 
     public function render()
     {
-        $this->post->load(['author', 'images', 'comments.author', 'reactions']);
+        $this->post->load(['author', 'images', 'comments.author', 'reactions', 'pollVotes.voter']);
 
         return view('posts::livewire.pages.post-show', [
             'reactionTypes' => ReactionType::cases(),
             'reactionCounts' => $this->post->reactions->groupBy(fn ($reaction) => $reaction->type->value)->map->count(),
+            'pollOptions' => $this->pollOptions(),
+            'pollResults' => $this->pollResults(),
+            'myPollVote' => $this->post->pollVotes->firstWhere('user_id', auth()->id()),
+            'canViewNamedPollResults' => $this->canViewNamedPollResults(),
         ]);
+    }
+
+    private function pollOptions(): array
+    {
+        return collect(data_get($this->post->metadata, 'poll.options', []))
+            ->values()
+            ->map(function ($option, int $index): array {
+                if (is_array($option)) {
+                    return [
+                        'key' => (string) ($option['key'] ?? 'option_'.$index),
+                        'label' => (string) ($option['label'] ?? ''),
+                    ];
+                }
+
+                return [
+                    'key' => 'legacy_'.$index,
+                    'label' => (string) $option,
+                ];
+            })
+            ->filter(fn (array $option): bool => trim($option['label']) !== '')
+            ->values()
+            ->all();
+    }
+
+    private function pollResults(): array
+    {
+        $votes = $this->post->pollVotes;
+        $total = $votes->count();
+
+        return collect($this->pollOptions())
+            ->map(function (array $option) use ($votes, $total): array {
+                $optionVotes = $votes->where('option_key', $option['key'])->values();
+
+                return [
+                    'key' => $option['key'],
+                    'label' => $option['label'],
+                    'votes' => $optionVotes->count(),
+                    'percentage' => $total === 0 ? 0 : round(($optionVotes->count() / $total) * 100, 1),
+                    'voters' => $optionVotes->pluck('voter')->filter()->values(),
+                ];
+            })
+            ->all();
+    }
+
+    private function canViewNamedPollResults(): bool
+    {
+        return ! (bool) data_get($this->post->metadata, 'poll.anonymous', true)
+            && ($this->post->user_id === auth()->id() || auth()->user()?->can('posts.approve'));
     }
 }

@@ -5,7 +5,7 @@
             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Create community events, manage RSVP limits, and track attendees.</p>
         </div>
 
-        <a href="{{ route('events.calendar.feed') }}" class="inline-flex rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Calendar feed</a>
+        <a href="{{ route('events.calendar.ics') }}" class="inline-flex rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Download ICS</a>
     </div>
 
     @if (session('status'))
@@ -16,6 +16,49 @@
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)]">
         <div class="space-y-6">
+            <section class="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="flex flex-col gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-700 md:flex-row md:items-center md:justify-between">
+                    <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">{{ $calendarLabel }}</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" wire:click="previousCalendarMonth" class="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Previous</button>
+                        <button type="button" wire:click="currentCalendarMonth" class="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Today</button>
+                        <button type="button" wire:click="nextCalendarMonth" class="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Next</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 divide-x divide-y divide-zinc-200 dark:divide-zinc-700 sm:grid-cols-4 lg:grid-cols-7">
+                    @foreach($calendarDays as $day)
+                        <div @class([
+                            'min-h-28 p-2',
+                            'bg-white dark:bg-zinc-900' => $day['isCurrentMonth'],
+                            'bg-zinc-50 text-zinc-400 dark:bg-zinc-950 dark:text-zinc-600' => ! $day['isCurrentMonth'],
+                            'ring-2 ring-inset ring-zinc-900 dark:ring-zinc-100' => $day['isToday'],
+                        ])>
+                            <div class="mb-2 flex items-center justify-between gap-2">
+                                <div>
+                                    <div @class([
+                                        'flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold',
+                                        'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' => $day['isToday'],
+                                        'text-zinc-700 dark:text-zinc-200' => ! $day['isToday'],
+                                    ])>{{ $day['day'] }}</div>
+                                </div>
+                                <div class="text-xs font-medium uppercase text-zinc-500 dark:text-zinc-400">
+                                    {{ $day['isToday'] ? 'Today' : $day['weekday'] }}
+                                </div>
+                            </div>
+
+                            <div class="space-y-1">
+                                @foreach($day['events'] as $calendarEvent)
+                                    <button type="button" wire:click="selectEvent({{ $calendarEvent->id }})" class="block w-full rounded-md bg-blue-50 px-2 py-1 text-left text-xs font-medium text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900">
+                                        <span class="block truncate">{{ $calendarEvent->all_day ? 'All day' : $calendarEvent->starts_at?->format('H:i') }} · {{ $calendarEvent->title }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
             @can('create', \Packages\Events\Models\CommunityEvent::class)
                 <form wire:submit="save" class="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                     <div class="flex items-center justify-between gap-3">
@@ -60,6 +103,11 @@
                         <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">RSVP closes
                             <input wire:model="rsvpClosesAt" type="datetime-local" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                             @error('rsvpClosesAt') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                        </label>
+
+                        <label class="flex items-center gap-2 pt-7 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                            <input wire:model="proxyVotingEnabled" type="checkbox" class="rounded border-zinc-300 dark:border-zinc-700">
+                            Allow proxy nomination
                         </label>
 
                         <label class="flex items-center gap-2 pt-7 text-sm font-medium text-zinc-700 dark:text-zinc-200">
@@ -154,6 +202,7 @@
                         <div><dt class="font-medium text-zinc-700 dark:text-zinc-200">Location</dt><dd class="text-zinc-600 dark:text-zinc-300">{{ $selectedEvent->location ?: 'TBC' }}</dd></div>
                         <div><dt class="font-medium text-zinc-700 dark:text-zinc-200">Attendees</dt><dd class="text-zinc-600 dark:text-zinc-300">{{ $confirmedAttendees }}{{ $selectedEvent->rsvp_limit ? ' / '.$selectedEvent->rsvp_limit : '' }}</dd></div>
                         <div><dt class="font-medium text-zinc-700 dark:text-zinc-200">RSVP spots</dt><dd class="text-zinc-600 dark:text-zinc-300">{{ $remaining === null ? 'Open' : $remaining.' remaining' }}</dd></div>
+                        <div><dt class="font-medium text-zinc-700 dark:text-zinc-200">Proxy nomination</dt><dd class="text-zinc-600 dark:text-zinc-300">{{ $selectedEvent->proxy_voting_enabled ? 'Enabled' : 'Not applicable' }}</dd></div>
                         @if($selectedEvent->description)
                             <div><dt class="font-medium text-zinc-700 dark:text-zinc-200">Details</dt><dd class="whitespace-pre-line text-zinc-600 dark:text-zinc-300">{{ $selectedEvent->description }}</dd></div>
                         @endif
@@ -166,17 +215,50 @@
                         @can('cancelRsvp', $selectedEvent)
                             <button type="button" wire:click="cancelRsvp" class="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Cancel RSVP</button>
                         @endcan
+                    @elseif(in_array($myRsvp?->status, [\Packages\Events\Models\CommunityEventRsvp::STATUS_NOT_ATTENDING, \Packages\Events\Models\CommunityEventRsvp::STATUS_PROXY], true))
+                        <div class="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+                            @if($myRsvp->status === \Packages\Events\Models\CommunityEventRsvp::STATUS_PROXY)
+                                You nominated {{ $myRsvp->proxy_name }} as your proxy.
+                            @else
+                                You marked that you will not attend.
+                            @endif
+                        </div>
+                        @can('cancelRsvp', $selectedEvent)
+                            <button type="button" wire:click="cancelRsvp" class="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Clear response</button>
+                        @endcan
                     @else
                         @can('rsvp', $selectedEvent)
                             <form wire:submit="rsvp" class="space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-700">
-                                <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Attendees
-                                    <input wire:model="partySize" type="number" min="1" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
-                                    @error('partySize') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Response
+                                    <select wire:model.live="rsvpStatus" class="mt-1 w-full rounded-md border-zinc-300 bg-white text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                                        <option value="confirmed">Attend</option>
+                                        <option value="not_attending">Not attending</option>
+                                        @if($selectedEvent->proxy_voting_enabled)
+                                            <option value="proxy">Nominate a proxy</option>
+                                        @endif
+                                    </select>
+                                    @error('rsvpStatus') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
                                 </label>
+                                @if($rsvpStatus === \Packages\Events\Models\CommunityEventRsvp::STATUS_CONFIRMED)
+                                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Attendees
+                                        <input wire:model="partySize" type="number" min="1" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                                        @error('partySize') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                    </label>
+                                @endif
+                                @if($rsvpStatus === \Packages\Events\Models\CommunityEventRsvp::STATUS_PROXY)
+                                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Proxy name
+                                        <input wire:model="proxyName" type="text" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                                        @error('proxyName') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                    </label>
+                                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Proxy contact
+                                        <input wire:model="proxyContact" type="text" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950">
+                                        @error('proxyContact') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                                    </label>
+                                @endif
                                 <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Note
                                     <textarea wire:model="rsvpNote" rows="2" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></textarea>
                                 </label>
-                                <button type="submit" class="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">RSVP</button>
+                                <button type="submit" class="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">Save response</button>
                             </form>
                         @endcan
                     @endif
@@ -185,10 +267,20 @@
                         <div class="border-t border-zinc-200 pt-4 dark:border-zinc-700">
                             <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Attendee tracking</h3>
                             <div class="mt-3 divide-y divide-zinc-200 dark:divide-zinc-700">
-                                @forelse($selectedEvent->rsvps->where('status', \Packages\Events\Models\CommunityEventRsvp::STATUS_CONFIRMED) as $rsvp)
-                                    <div class="py-2 text-sm text-zinc-700 dark:text-zinc-200">{{ $rsvp->resident?->name }} · {{ $rsvp->party_size }} attendee(s)</div>
+                                @forelse($selectedEvent->rsvps->whereIn('status', [\Packages\Events\Models\CommunityEventRsvp::STATUS_CONFIRMED, \Packages\Events\Models\CommunityEventRsvp::STATUS_NOT_ATTENDING, \Packages\Events\Models\CommunityEventRsvp::STATUS_PROXY]) as $rsvp)
+                                    <div class="py-2 text-sm text-zinc-700 dark:text-zinc-200">
+                                        <div class="font-medium">{{ $rsvp->resident?->name }} · {{ str_replace('_', ' ', ucfirst($rsvp->status)) }}</div>
+                                        <div class="text-xs text-zinc-500">
+                                            @if($rsvp->status === \Packages\Events\Models\CommunityEventRsvp::STATUS_CONFIRMED)
+                                                {{ $rsvp->party_size }} attendee(s)
+                                            @elseif($rsvp->status === \Packages\Events\Models\CommunityEventRsvp::STATUS_PROXY)
+                                                Proxy: {{ $rsvp->proxy_name }}{{ $rsvp->proxy_contact ? ' · '.$rsvp->proxy_contact : '' }}
+                                            @endif
+                                            {{ $rsvp->note ? ' · Note: '.$rsvp->note : '' }}
+                                        </div>
+                                    </div>
                                 @empty
-                                    <div class="py-2 text-sm text-zinc-500">No confirmed RSVPs yet.</div>
+                                    <div class="py-2 text-sm text-zinc-500">No RSVP responses yet.</div>
                                 @endforelse
                             </div>
                         </div>

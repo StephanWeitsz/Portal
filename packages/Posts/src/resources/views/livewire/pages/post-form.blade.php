@@ -64,6 +64,10 @@
                         <button type="button" wire:click="removePollOption({{ $index }})" class="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Remove</button>
                     </div>
                 @endforeach
+                <label class="flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                    <input wire:model="pollAnonymous" type="checkbox" class="rounded border-zinc-300 dark:border-zinc-700">
+                    Hide voter names in results
+                </label>
             </div>
         @endif
 

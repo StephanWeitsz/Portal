@@ -23,7 +23,10 @@ use Packages\Finance\DTOs\LevyRunData;
 use Packages\Finance\DTOs\RecurringPaymentData;
 use Packages\Finance\DTOs\StatementRunData;
 use Packages\Finance\Models\LedgerEntry;
+use Packages\Households\Models\Household;
 use Packages\Properties\Models\Property;
+use Packages\Vehicles\Models\VehicleTagApplication;
+use Packages\Vehicles\States\Collected;
 
 #[Title('Financials')]
 class ManageFinancials extends Component
@@ -256,6 +259,8 @@ class ManageFinancials extends Component
             'payments' => $this->recentPayments(),
             'recurringPayments' => RecurringPayment::query()->with(['user', 'paymentMethod'])->latest()->limit(15)->get(),
             'imports' => PaymentImport::query()->latest()->limit(15)->get(),
+            'paymentStatusReport' => $this->paymentStatusReport(),
+            'nonPayingVehicleTags' => $this->nonPayingVehicleTags(),
         ]);
     }
 
@@ -316,6 +321,76 @@ class ManageFinancials extends Component
             })
             ->latest('payment_date')
             ->limit(15)
+            ->get();
+    }
+
+    private function paymentStatusReport()
+    {
+        if (! $this->canManageFinancials()) {
+            return collect();
+        }
+
+        return BillingAccount::query()
+            ->with(['owner', 'latestStatement'])
+            ->active()
+            ->orderBy('owner_name')
+            ->limit(200)
+            ->get()
+            ->map(function (BillingAccount $account): array {
+                $balance = (float) ($account->latestStatement?->closing_balance ?? $account->opening_balance);
+
+                return [
+                    'account' => $account,
+                    'balance' => $balance,
+                    'status' => $balance > 0 ? 'Non-paying / outstanding' : 'Paid up',
+                    'last_statement' => $account->latestStatement,
+                ];
+            });
+    }
+
+    private function nonPayingVehicleTags()
+    {
+        if (! $this->canManageFinancials()) {
+            return collect();
+        }
+
+        $nonPaying = $this->paymentStatusReport()
+            ->filter(fn (array $row): bool => $row['balance'] > 0);
+
+        $ownerUserIds = $nonPaying
+            ->pluck('account.owner_user_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $propertyReferences = $nonPaying
+            ->pluck('account.property_reference')
+            ->filter()
+            ->map(fn (string $reference): string => trim($reference))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $householdIds = Household::query()
+            ->whereHas('property', function ($query) use ($propertyReferences): void {
+                $query->whereIn('property_number', $propertyReferences)
+                    ->orWhereIn('street', $propertyReferences);
+            })
+            ->pluck('id');
+
+        if ($ownerUserIds->isEmpty() && $householdIds->isEmpty()) {
+            return collect();
+        }
+
+        return VehicleTagApplication::query()
+            ->with(['resident', 'household.property', 'occupant'])
+            ->where('state', Collected::$name)
+            ->where(function ($query) use ($ownerUserIds, $householdIds): void {
+                $query->when($ownerUserIds->isNotEmpty(), fn ($query) => $query->orWhereIn('resident_id', $ownerUserIds))
+                    ->when($householdIds->isNotEmpty(), fn ($query) => $query->orWhereIn('household_id', $householdIds));
+            })
+            ->latest()
+            ->limit(200)
             ->get();
     }
 

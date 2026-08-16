@@ -91,7 +91,7 @@ class ManageTickets extends Component
             ->withProperties(['attachments' => $ticket->attachments()->count()])
             ->log('query ticket submitted');
 
-        Notification::send($this->staffUsers(), new QueryTicketSubmitted($ticket->load('resident')));
+        Notification::send($this->committeeUsers(), new QueryTicketSubmitted($ticket->load('resident')));
 
         $this->reset(['subject', 'description', 'attachments']);
         $this->category = 'general';
@@ -119,6 +119,12 @@ class ManageTickets extends Component
         $data = $this->validate([
             'assignedToId' => ['nullable', 'integer', 'exists:users,id'],
         ]);
+
+        if ($data['assignedToId'] !== null && ! $this->committeeUsers()->contains('id', (int) $data['assignedToId'])) {
+            $this->addError('assignedToId', 'Tickets can only be assigned to committee members.');
+
+            return;
+        }
 
         $ticket->update(['assigned_to_id' => $data['assignedToId']]);
 
@@ -178,7 +184,7 @@ class ManageTickets extends Component
             'categories' => QueryTicket::CATEGORIES,
             'tickets' => $this->ticketQuery()->with(['resident', 'assignee'])->latest()->paginate(12),
             'selectedTicket' => $this->selectedTicket(),
-            'staffUsers' => $this->staffUsers(),
+            'staffUsers' => $this->committeeUsers(),
             'states' => [
                 Open::$name => 'Open',
                 InProgress::$name => 'In Progress',
@@ -212,6 +218,17 @@ class ManageTickets extends Component
 
     private function staffUsers()
     {
-        return User::permission(['queries.update', 'queries.assign'])->orderBy('name')->get();
+        return $this->committeeUsers();
+    }
+
+    private function committeeUsers()
+    {
+        return User::query()
+            ->where(function ($query): void {
+                $query->whereHas('roles', fn ($roleQuery) => $roleQuery->where('name', 'committee-member'))
+                    ->orWhereHas('committeeProfile');
+            })
+            ->orderBy('name')
+            ->get();
     }
 }

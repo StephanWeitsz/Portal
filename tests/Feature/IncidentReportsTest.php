@@ -63,6 +63,8 @@ it('lets staff capture whatsapp incidents and manage the register', function ():
 
     $staff = incidentUserWithPermissions(['incidents.view', 'incidents.create', 'incidents.update', 'incidents.assign', 'incidents.close']);
     $assignee = incidentUserWithPermissions(['incidents.view', 'incidents.update', 'incidents.assign', 'incidents.close']);
+    Role::findOrCreate('committee-member', 'web');
+    $assignee->assignRole('committee-member');
 
     Livewire::actingAs($staff)
         ->test(ManageIncidents::class)
@@ -95,6 +97,33 @@ it('lets staff capture whatsapp incidents and manage the register', function ():
         ->and($incident->assigned_to_id)->toBe($assignee->id)
         ->and($incident->actions_taken)->toBe('Reviewed access log and contacted guard.')
         ->and($incident->state)->toBeInstanceOf(Investigating::class);
+});
+
+it('prevents assigning incidents to non committee users', function (): void {
+    $staff = incidentUserWithPermissions(['incidents.view', 'incidents.update', 'incidents.assign']);
+    $nonCommittee = incidentUserWithPermissions(['incidents.view', 'incidents.update']);
+
+    $incident = IncidentReport::query()->create([
+        'reported_by_id' => $staff->id,
+        'captured_by_id' => $staff->id,
+        'category' => 'maintenance',
+        'source' => 'portal',
+        'severity' => 'low',
+        'state' => Reported::$name,
+        'title' => 'Broken gate light',
+        'description' => 'Light is out.',
+        'reported_at' => now(),
+        'reference_number' => 'INC-2026-00002',
+    ]);
+
+    Livewire::actingAs($staff)
+        ->test(ManageIncidents::class)
+        ->call('selectIncident', $incident->id)
+        ->set('assignedToId', $nonCommittee->id)
+        ->call('assign')
+        ->assertHasErrors('assignedToId');
+
+    expect($incident->refresh()->assigned_to_id)->toBeNull();
 });
 
 it('exports the incident register for staff reporting', function (): void {

@@ -42,6 +42,7 @@
                 'payments' => 'Payments',
                 'recurring' => 'Recurring payments',
                 'eft' => 'EFT reconciliation',
+                'reports' => 'Reports',
             ] : ['payments' => 'Payments'] as $key => $label)
                 <button type="button" wire:click="$set('tab', '{{ $key }}')" @class([
                     'border-b-2 px-3 py-2 text-sm font-medium',
@@ -300,6 +301,68 @@
                     @endforelse
                 </div>
             </div>
+        </div>
+    @endif
+
+    @if($tab === 'reports')
+        <div class="space-y-6">
+            <section class="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="border-b border-zinc-200 px-5 py-4 dark:border-zinc-700">
+                    <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Member payment status</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
+                        <thead class="bg-zinc-50 text-left text-xs uppercase text-zinc-500 dark:bg-zinc-800">
+                            <tr>
+                                <th class="px-5 py-3">Member / household</th>
+                                <th class="px-5 py-3">Property</th>
+                                <th class="px-5 py-3">Account</th>
+                                <th class="px-5 py-3">Payment status</th>
+                                <th class="px-5 py-3 text-right">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                            @forelse($paymentStatusReport as $row)
+                                <tr class="{{ $row['balance'] > 0 ? 'bg-red-50/60 dark:bg-red-950/20' : '' }}">
+                                    <td class="px-5 py-3 font-medium text-zinc-900 dark:text-zinc-100">{{ $row['account']->owner?->name ?? $row['account']->owner_name }}</td>
+                                    <td class="px-5 py-3 text-zinc-600 dark:text-zinc-300">{{ $row['account']->property_reference ?? '-' }}</td>
+                                    <td class="px-5 py-3 text-zinc-600 dark:text-zinc-300">{{ $row['account']->account_number }}</td>
+                                    <td class="px-5 py-3">
+                                        <span class="{{ $row['balance'] > 0 ? 'text-red-700 dark:text-red-300' : 'text-green-700 dark:text-green-300' }}">{{ $row['status'] }}</span>
+                                        @if($row['last_statement'])
+                                            <div class="text-xs text-zinc-500">Statement {{ $row['last_statement']->period_end?->toDateString() }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3 text-right font-medium">R {{ number_format($row['balance'], 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="px-5 py-8 text-sm text-zinc-500">No active billing accounts found.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="border-b border-zinc-200 px-5 py-4 dark:border-zinc-700">
+                    <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Vehicle tags linked to non-paying members</h2>
+                    <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Review these manually before deactivation. The current vehicle workflow does not define an automatic deactivation state.</p>
+                </div>
+                <div class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                    @forelse($nonPayingVehicleTags as $tag)
+                        <div class="grid gap-3 px-5 py-4 text-sm md:grid-cols-[1fr_1fr_140px] md:items-center">
+                            <div>
+                                <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $tag->resident?->name ?? $tag->occupant?->displayName() ?? 'Resident' }}</div>
+                                <div class="text-zinc-500">{{ $tag->household?->property?->property_number }} {{ $tag->household?->property?->street }}</div>
+                            </div>
+                            <div class="text-zinc-600 dark:text-zinc-300">{{ $tag->plate_number }} · {{ $tag->vehicleDescription() }} · Tag {{ $tag->tag_number ?? '-' }}</div>
+                            <a href="{{ route('admin.vehicles.index', ['tag' => $tag->id]) }}" class="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400">Review tag</a>
+                        </div>
+                    @empty
+                        <div class="px-5 py-8 text-sm text-zinc-500">No collected vehicle tags matched non-paying accounts.</div>
+                    @endforelse
+                </div>
+            </section>
         </div>
     @endif
 </div>

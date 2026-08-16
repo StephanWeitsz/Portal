@@ -136,7 +136,7 @@ class ManageIncidents extends Component
             ->withProperties(['attachments' => $incident->attachments()->count(), 'source' => $source])
             ->log('incident report captured');
 
-        Notification::send($this->staffUsers(), new IncidentReportSubmitted($incident->load('reportedBy')));
+        Notification::send($this->committeeUsers(), new IncidentReportSubmitted($incident->load('reportedBy')));
 
         $this->reset(['title', 'description', 'location', 'occurredAt', 'propertyId', 'reporterName', 'reporterContact', 'attachments']);
         $this->category = 'security';
@@ -168,6 +168,12 @@ class ManageIncidents extends Component
         $data = $this->validate([
             'assignedToId' => ['nullable', 'integer', 'exists:users,id'],
         ]);
+
+        if ($data['assignedToId'] !== null && ! $this->committeeUsers()->contains('id', (int) $data['assignedToId'])) {
+            $this->addError('assignedToId', 'Incidents can only be assigned to committee members.');
+
+            return;
+        }
 
         $incident->update(['assigned_to_id' => $data['assignedToId']]);
 
@@ -258,7 +264,7 @@ class ManageIncidents extends Component
             ],
             'incidents' => $this->incidentQuery()->with(['reportedBy', 'assignee', 'property'])->latest('reported_at')->paginate(12),
             'selectedIncident' => $this->selectedIncident(),
-            'staffUsers' => $this->staffUsers(),
+            'staffUsers' => $this->committeeUsers(),
             'properties' => $this->properties(),
         ]);
     }
@@ -287,7 +293,18 @@ class ManageIncidents extends Component
 
     private function staffUsers()
     {
-        return User::permission(['incidents.update', 'incidents.assign', 'incidents.close'])->orderBy('name')->get();
+        return $this->committeeUsers();
+    }
+
+    private function committeeUsers()
+    {
+        return User::query()
+            ->where(function ($query): void {
+                $query->whereHas('roles', fn ($roleQuery) => $roleQuery->where('name', 'committee-member'))
+                    ->orWhereHas('committeeProfile');
+            })
+            ->orderBy('name')
+            ->get();
     }
 
     private function properties()

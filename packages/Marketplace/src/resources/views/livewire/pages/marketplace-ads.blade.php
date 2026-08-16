@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Marketplace</h1>
-            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Browse resident ads and select items you are interested in.</p>
+            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Browse resident ads and send an interest note to the seller.</p>
         </div>
 
         <a href="{{ route('community.posts.create', ['type' => 'marketplace_ad']) }}" class="inline-flex w-fit rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">New ad</a>
@@ -28,6 +28,14 @@
                     <div class="min-w-0">
                         <a href="{{ route('community.posts.show', $ad) }}" class="font-medium text-zinc-950 hover:underline dark:text-white">{{ $ad->title }}</a>
                         <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{{ $ad->created_at->diffForHumans() }}{{ $ad->expires_at ? ' · Expires '.$ad->expires_at->format('Y-m-d') : '' }}</p>
+                        @if($ad->marketplaceSelections->isNotEmpty())
+                            <div class="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                                <div class="font-medium text-zinc-800 dark:text-zinc-100">{{ $ad->marketplaceSelections->count() }} interested resident(s)</div>
+                                @foreach($ad->marketplaceSelections as $selection)
+                                    <div class="mt-1">{{ $selection->user?->name ?? 'Resident' }}{{ $selection->note ? ': '.$selection->note : '' }}</div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                     <span @class([
                         'inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-medium',
@@ -61,17 +69,25 @@
                 </div>
 
                 @if(in_array($ad->id, $selectedAdIds, true))
-                    <button type="button" wire:click="removeSelection({{ $ad->id }})" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Selected</button>
+                    <button type="button" wire:click="removeSelection({{ $ad->id }})" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Interest sent</button>
                 @else
                     @if($selectedAdId === $ad->id)
                         <form wire:submit="selectAd({{ $ad->id }})" class="space-y-3">
-                            <textarea wire:model="selectionNote" rows="2" class="w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950" placeholder="Optional note"></textarea>
+                            <textarea wire:model="selectionNote" rows="2" class="w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950" placeholder="Message to the seller"></textarea>
                             @error('selectionNote') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
-                            <button type="submit" class="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">Confirm selection</button>
+                            <button type="submit" class="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">Send interest</button>
                         </form>
                     @else
-                        <button type="button" wire:click="$set('selectedAdId', {{ $ad->id }})" class="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">Select ad</button>
+                        <button type="button" wire:click="$set('selectedAdId', {{ $ad->id }})" class="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">I'm interested</button>
                     @endif
+                @endif
+                @if(($ad->user_id === auth()->id() || auth()->user()?->can('marketplace.update')) && $ad->marketplaceSelections->isNotEmpty())
+                    <div class="rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                        <div class="font-medium text-zinc-800 dark:text-zinc-100">Interest notes</div>
+                        @foreach($ad->marketplaceSelections as $selection)
+                            <div class="mt-1">{{ $selection->user?->name ?? 'Resident' }}{{ $selection->note ? ': '.$selection->note : ' sent interest.' }}</div>
+                        @endforeach
+                    </div>
                 @endif
             </article>
         @empty

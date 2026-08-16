@@ -1,6 +1,8 @@
 <x-layouts::app :title="$post->exists ? __('Edit '.$title) : __('Add '.$title)">
     @php($heading = $post->exists ? __('Edit '.$title) : __('Add '.$title))
     @php($subheading = $section === 'communications' ? __('Approve, reject, hide, or expire communications and marketplace ads.') : __('Create and manage general posts, notices, and polls.'))
+    @php($actionHref = route('admin.'.$section.'.index'))
+    @php($actionLabel = __('Back to '.$title))
     @include('admin.partials.header')
 
     <form method="POST" action="{{ $post->exists ? route('admin.'.$section.'.update', $post) : route('admin.'.$section.'.store') }}" class="max-w-4xl space-y-4">
@@ -15,6 +17,9 @@
         <div class="grid gap-4 md:grid-cols-2"><label class="block text-sm font-medium">Publish date<input name="published_at" type="datetime-local" value="{{ old('published_at', $post->published_at?->format('Y-m-d\\TH:i')) }}" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-900"></label><label class="block text-sm font-medium">Expiry date<input name="expires_at" type="datetime-local" value="{{ old('expires_at', $post->expires_at?->format('Y-m-d\\TH:i')) }}" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-900"></label></div>
         <div class="flex flex-wrap gap-4"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="featured" value="1" @checked(old('featured', $post->featured))> Featured</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="comments_enabled" value="1" @checked(old('comments_enabled', $post->comments_enabled))> Comments enabled</label></div>
         @include('admin.partials.errors')
-        <button class="rounded-md bg-zinc-900 px-4 py-2 text-white dark:bg-white dark:text-zinc-900">Save {{ strtolower($title) }}</button>
+        <div class="flex flex-wrap items-center gap-3">
+            <button class="rounded-md bg-zinc-900 px-4 py-2 text-white dark:bg-white dark:text-zinc-900">Save {{ strtolower($title) }}</button>
+            <a href="{{ route('admin.'.$section.'.index') }}" class="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Back</a>
+        </div>
     </form>
 </x-layouts::app>

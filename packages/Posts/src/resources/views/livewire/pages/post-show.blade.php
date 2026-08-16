@@ -43,9 +43,34 @@
         @if ($post->type->value === 'poll')
             <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
                 <h2 class="mb-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">Poll</h2>
-                <div class="space-y-2">
-                    @foreach (data_get($post->metadata, 'poll.options', []) as $option)
-                        <div class="rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{{ $option }}</div>
+                <form wire:submit="votePoll" class="space-y-3">
+                    @foreach ($pollOptions as $option)
+                        <label class="flex items-center gap-2 rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                            <input wire:model="selectedPollOption" type="radio" value="{{ $option['key'] }}" class="border-zinc-300 dark:border-zinc-700" @checked($myPollVote?->option_key === $option['key'])>
+                            {{ $option['label'] }}
+                        </label>
+                    @endforeach
+                    @error('selectedPollOption') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    <button type="submit" class="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">
+                        {{ $myPollVote ? 'Update vote' : 'Submit vote' }}
+                    </button>
+                </form>
+
+                <div class="mt-5 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                    <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">Results · {{ $post->pollVotes->count() }} total vote(s)</div>
+                    @foreach($pollResults as $result)
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <span class="font-medium text-zinc-700 dark:text-zinc-200">{{ $result['label'] }}</span>
+                                <span class="text-zinc-500">{{ $result['votes'] }} · {{ $result['percentage'] }}%</span>
+                            </div>
+                            <div class="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                <div class="h-full bg-zinc-900 dark:bg-zinc-100" style="width: {{ $result['percentage'] }}%"></div>
+                            </div>
+                            @if($canViewNamedPollResults && $result['voters']->isNotEmpty())
+                                <div class="text-xs text-zinc-500">Voters: {{ $result['voters']->pluck('name')->join(', ') }}</div>
+                            @endif
+                        </div>
                     @endforeach
                 </div>
             </div>
