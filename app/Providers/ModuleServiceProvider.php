@@ -20,6 +20,7 @@ use Packages\Properties\Providers\PropertiesServiceProvider;
 use Packages\Queries\Providers\QueriesServiceProvider;
 use Packages\Rules\Providers\RulesServiceProvider;
 use Packages\Vehicles\Providers\VehiclesServiceProvider;
+use Universal\VisitorAnalytics\VisitorAnalyticsServiceProvider;
 
 class ModuleServiceProvider extends ServiceProvider
 {
@@ -42,6 +43,7 @@ class ModuleServiceProvider extends ServiceProvider
         DocumentsServiceProvider::class,
         CommitteeServiceProvider::class,
         AuditServiceProvider::class,
+        VisitorAnalyticsServiceProvider::class,
     ];
 
     public function register(): void

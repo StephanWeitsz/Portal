@@ -112,7 +112,7 @@ class PostForm extends Component
         if ($type === PostType::MarketplaceAd) {
             return redirect()
                 ->route('marketplace.index')
-                ->with('status', 'Your marketplace ad has been submitted for approval.');
+                ->with('status', 'Your marketplace ad is now live.');
         }
 
         return redirect()->route('community.posts.show', $post);

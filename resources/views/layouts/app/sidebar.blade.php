@@ -122,6 +122,7 @@
                             ['route' => 'admin.rules.index', 'pattern' => 'admin.rules.*', 'icon' => 'book-open-text', 'label' => __('HOA rules')],
                             ['route' => 'finance.index', 'pattern' => 'finance.*', 'icon' => 'banknotes', 'label' => __('Financials'), 'can' => 'finance.view'],
                             ['route' => 'admin.audit.index', 'pattern' => 'admin.audit.*', 'icon' => 'queue-list', 'label' => __('Audit'), 'can' => 'audit.view'],
+                            ['route' => 'visitor-analytics.dashboard', 'pattern' => 'visitor-analytics.*', 'icon' => 'chart-bar', 'label' => __('Analytics'), 'can' => 'analytics.view'],
                         ] as $adminItem)
                             @if (Route::has($adminItem['route']) && (! isset($adminItem['can']) || auth()->user()?->can($adminItem['can'])))
                                 <flux:sidebar.item

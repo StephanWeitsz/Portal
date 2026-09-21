@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Packages\Finance\DTOs\BillingPaymentData;
 use Packages\Finance\DTOs\EftImportData;
 use Packages\Finance\DTOs\FinanceData;
+use Packages\Finance\DTOs\LedgerImportData;
 use Packages\Finance\DTOs\LedgerEntryData;
 use Packages\Finance\DTOs\LevyRunData;
 use Packages\Finance\DTOs\RecurringPaymentData;
@@ -37,6 +38,8 @@ interface FinanceServiceContract
     public function createRecurringPayment(RecurringPaymentData $data): RecurringPayment;
 
     public function createEftImport(EftImportData $data): PaymentImport;
+
+    public function createLedgerImport(LedgerImportData $data): PaymentImport;
 
     public function generateLevy(Property|int $property, string|int|float $amount, CarbonInterface|string|null $effectiveDate = null, array $attributes = []): LedgerTransaction;
 

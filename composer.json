@@ -53,6 +53,7 @@
             "Packages\\Documents\\": "packages/Documents/src/",
             "Packages\\Committee\\": "packages/Committee/src/",
             "Packages\\Audit\\": "packages/Audit/src/",
+            "Universal\\VisitorAnalytics\\": "packages/visitor-analytics/src/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }

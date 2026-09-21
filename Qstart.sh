@@ -20,5 +20,10 @@ sudo systemctl status mariadb --no-pager
 echo "Clearing Laravel caches..."
 php artisan optimize:clear
 
+echo "Starting queue worker..."
+php artisan queue:work --queue=imports,reconciliation,default --tries=1 --timeout=0 & QUEUE_PID=$!
+
 echo "Starting Laravel server at http://${HOST}:${PORT}"
 php artisan serve --host="$HOST" --port="$PORT"
+
+kill "$QUEUE_PID"

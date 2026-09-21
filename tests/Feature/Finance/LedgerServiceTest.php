@@ -8,6 +8,8 @@ use Packages\Finance\Models\BillingPayment;
 use Packages\Finance\Models\PaymentImport;
 use Packages\Finance\Models\PaymentMethod;
 use Packages\Finance\Models\RecurringPayment;
+use Packages\Finance\Jobs\ProcessFinanceLedgerImport;
+use Packages\Finance\Jobs\ProcessPaymentImport;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
@@ -20,6 +22,7 @@ use Packages\Finance\DTOs\RecurringPaymentData;
 use Packages\Finance\Models\LedgerEntry;
 use Packages\Finance\Models\LedgerTransaction;
 use Packages\Finance\Livewire\Pages\ManageFinancials;
+use Packages\Finance\Services\Payments\EftCsvImportService;
 use Packages\Finance\Services\FinanceService;
 use Packages\Households\Models\Household;
 use Packages\Ownerships\Models\Ownership;
@@ -226,6 +229,93 @@ it('records and allocates billing payments through the finance service', functio
         ->and($payment->allocations[0]['amount'])->toBe(600.0);
 });
 
+it('imports EFT rows into billing payments and allocates charges', function (): void {
+    Storage::fake('local');
+
+    $account = BillingAccount::create([
+        'account_number' => 'ACC-EFT-1001',
+        'owner_name' => 'EFT Owner',
+        'owner_email' => 'eft.owner@example.test',
+        'property_reference' => '10 Avoset Road',
+        'monthly_levy_amount' => 700,
+    ]);
+
+    $charge = BillingCharge::create([
+        'billing_account_id' => $account->id,
+        'type' => 'levy',
+        'description' => 'March levy',
+        'charge_date' => '2026-03-01',
+        'due_date' => '2026-03-31',
+        'amount' => 700,
+        'balance' => 700,
+    ]);
+
+    Storage::disk('local')->put('imports/eft/march.csv', implode("\n", [
+        'reference,date,amount,currency,account_reference,payer_name,description',
+        'BANK-202603-0001,2026-03-31,700.00,ZAR,ACC-EFT-1001,EFT Owner,March levy EFT',
+    ]));
+
+    $import = PaymentImport::create([
+        'uploaded_by' => null,
+        'source' => 'eft_csv',
+        'disk' => 'local',
+        'path' => 'imports/eft/march.csv',
+        'status' => 'queued',
+    ]);
+
+    app(EftCsvImportService::class)->import($import);
+
+    $payment = BillingPayment::query()->firstOrFail();
+
+    expect($import->fresh()->status)->toBe('completed')
+        ->and($import->fresh()->matched_rows)->toBe(1)
+        ->and($payment->billing_account_id)->toBe($account->id)
+        ->and($payment->reference)->toBe('BANK-202603-0001')
+        ->and($payment->method)->toBe('eft')
+        ->and($charge->fresh()->balance)->toBe('0.00')
+        ->and($charge->fresh()->status)->toBe('paid');
+});
+
+it('does not guess EFT payments when an account reference is ambiguous', function (): void {
+    Storage::fake('local');
+
+    BillingAccount::create([
+        'account_number' => 'ACC-EFT-2001',
+        'owner_name' => 'Multi Owner',
+        'owner_email' => 'multi.owner@example.test',
+        'property_reference' => '20 Avoset Road',
+        'monthly_levy_amount' => 700,
+    ]);
+
+    BillingAccount::create([
+        'account_number' => 'ACC-EFT-2002',
+        'owner_name' => 'Multi Owner',
+        'owner_email' => 'multi.owner@example.test',
+        'property_reference' => '21 Avoset Road',
+        'monthly_levy_amount' => 700,
+    ]);
+
+    Storage::disk('local')->put('imports/eft/ambiguous.csv', implode("\n", [
+        'reference,date,amount,currency,account_reference,payer_name,description',
+        'BANK-202603-0002,2026-03-31,700.00,ZAR,multi.owner@example.test,Multi Owner,March levy EFT',
+    ]));
+
+    $import = PaymentImport::create([
+        'uploaded_by' => null,
+        'source' => 'eft_csv',
+        'disk' => 'local',
+        'path' => 'imports/eft/ambiguous.csv',
+        'status' => 'queued',
+    ]);
+
+    app(EftCsvImportService::class)->import($import);
+
+    expect($import->fresh()->status)->toBe('completed_with_errors')
+        ->and($import->fresh()->matched_rows)->toBe(0)
+        ->and($import->fresh()->failed_rows)->toBe(1)
+        ->and(BillingPayment::query()->count())->toBe(0);
+});
+
 it('creates recurring payments and EFT imports from typed finance data', function (): void {
     Queue::fake();
 
@@ -257,6 +347,62 @@ it('creates recurring payments and EFT imports from typed finance data', functio
         ->and($recurring->next_run_on->toDateString())->toBe('2026-09-01')
         ->and($import)->toBeInstanceOf(PaymentImport::class)
         ->and($import->status)->toBe('queued');
+});
+
+it('uploads and queues EFT imports from the financials page', function (): void {
+    Queue::fake();
+    Storage::fake('local');
+
+    $user = User::factory()->create();
+    Role::findOrCreate('managing-agent', 'web');
+    $user->assignRole('managing-agent');
+
+    $this->actingAs($user);
+
+    Livewire::test(ManageFinancials::class)
+        ->set('tab', 'eft')
+        ->set('eftImportFile', UploadedFile::fake()->create('eft.csv', 12, 'text/csv'))
+        ->call('createEftImport')
+        ->assertHasNoErrors()
+        ->assertSee('EFT import queued.');
+
+    $import = PaymentImport::query()->firstOrFail();
+
+    expect($import->uploaded_by)->toBe($user->id)
+        ->and($import->source)->toBe('eft_csv')
+        ->and($import->disk)->toBe('local')
+        ->and($import->path)->toStartWith('imports/eft/');
+
+    Storage::disk('local')->assertExists($import->path);
+    Queue::assertPushed(ProcessPaymentImport::class);
+});
+
+it('uploads and queues finance ledger imports from the financials page', function (): void {
+    Queue::fake();
+    Storage::fake('local');
+
+    $user = User::factory()->create();
+    Role::findOrCreate('managing-agent', 'web');
+    $user->assignRole('managing-agent');
+
+    $this->actingAs($user);
+
+    Livewire::test(ManageFinancials::class)
+        ->set('tab', 'ledger')
+        ->set('ledgerImportFile', UploadedFile::fake()->create('finance-ledger.csv', 12, 'text/csv'))
+        ->call('createLedgerImport')
+        ->assertHasNoErrors()
+        ->assertSee('Ledger import queued.');
+
+    $import = PaymentImport::query()->firstOrFail();
+
+    expect($import->uploaded_by)->toBe($user->id)
+        ->and($import->source)->toBe('finance_ledger_csv')
+        ->and($import->disk)->toBe('local')
+        ->and($import->path)->toStartWith('imports/ledger/');
+
+    Storage::disk('local')->assertExists($import->path);
+    Queue::assertPushed(ProcessFinanceLedgerImport::class);
 });
 
 it('posts ledger entries from the financials Livewire page', function (): void {

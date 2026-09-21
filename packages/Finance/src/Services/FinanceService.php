@@ -28,6 +28,7 @@ use Packages\Finance\Contracts\FinanceServiceContract;
 use Packages\Finance\DTOs\BillingPaymentData;
 use Packages\Finance\DTOs\EftImportData;
 use Packages\Finance\DTOs\FinanceData;
+use Packages\Finance\DTOs\LedgerImportData;
 use Packages\Finance\DTOs\LedgerEntryData;
 use Packages\Finance\DTOs\LevyRunData;
 use Packages\Finance\DTOs\RecurringPaymentData;
@@ -151,6 +152,15 @@ class FinanceService extends BaseService implements FinanceServiceContract
     public function createEftImport(EftImportData $data): PaymentImport
     {
         return $this->paymentImports->createEftImport(
+            User::query()->findOrFail($data->uploadedBy),
+            $data->disk,
+            $data->path,
+        );
+    }
+
+    public function createLedgerImport(LedgerImportData $data): PaymentImport
+    {
+        return $this->paymentImports->createLedgerImport(
             User::query()->findOrFail($data->uploadedBy),
             $data->disk,
             $data->path,

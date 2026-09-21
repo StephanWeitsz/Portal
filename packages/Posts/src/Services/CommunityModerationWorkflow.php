@@ -22,8 +22,8 @@ class CommunityModerationWorkflow
         if ($post->type === PostType::MarketplaceAd) {
             $this->enforceMarketplaceLimit($actor, $post);
             $post->expires_at ??= now()->addDays(7);
-            $post->moderation_status = ModerationStatus::Pending;
-            $post->published_at = null;
+            $post->moderation_status = ModerationStatus::Approved;
+            $post->published_at ??= now();
             return $post;
         }
 

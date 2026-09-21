@@ -13,11 +13,13 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Packages\Finance\Contracts\FinanceServiceContract;
 use Packages\Finance\DTOs\BillingPaymentData;
 use Packages\Finance\DTOs\EftImportData;
+use Packages\Finance\DTOs\LedgerImportData;
 use Packages\Finance\DTOs\LedgerEntryData;
 use Packages\Finance\DTOs\LevyRunData;
 use Packages\Finance\DTOs\RecurringPaymentData;
@@ -33,6 +35,7 @@ class ManageFinancials extends Component
 {
     use WithFileUploads;
 
+    #[Url]
     public string $tab = 'ledger';
 
     public ?int $ledgerPropertyId = null;
@@ -58,6 +61,10 @@ class ManageFinancials extends Component
     public string $statementPeriodStart = '';
 
     public string $statementPeriodEnd = '';
+
+    public string $summaryPeriodStart = '';
+
+    public string $summaryPeriodEnd = '';
 
     public ?int $paymentBillingAccountId = null;
 
@@ -85,9 +92,9 @@ class ManageFinancials extends Component
 
     public string $recurringNextRunOn = '';
 
-    public string $eftDisk = 'local';
+    public $eftImportFile = null;
 
-    public string $eftPath = '';
+    public $ledgerImportFile = null;
 
     public function mount(): void
     {
@@ -97,6 +104,8 @@ class ManageFinancials extends Component
         $this->levyDueDate = $today->copy()->endOfMonth()->addDays(7)->toDateString();
         $this->statementPeriodStart = $this->levyPeriodStart;
         $this->statementPeriodEnd = $this->levyPeriodEnd;
+        $this->summaryPeriodStart = $this->levyPeriodStart;
+        $this->summaryPeriodEnd = $this->levyPeriodEnd;
         $this->ledgerEffectiveDate = $today->toDateString();
         $this->paymentDate = $today->toDateString();
         $this->recurringStartsOn = $today->toDateString();
@@ -152,6 +161,9 @@ class ManageFinancials extends Component
             defaultLevyAmount: $data['levyAmount'] === '' ? null : (float) $data['levyAmount'],
         ));
 
+        $this->summaryPeriodStart = $data['levyPeriodStart'];
+        $this->summaryPeriodEnd = $data['levyPeriodEnd'];
+
         session()->flash('status', "{$result['charges']} levy charges and {$result['invoices']} invoices generated.");
     }
 
@@ -166,7 +178,13 @@ class ManageFinancials extends Component
 
         $created = $finance->generateStatements(new StatementRunData($data['statementPeriodStart'], $data['statementPeriodEnd'], false));
 
-        session()->flash('status', "{$created} statements generated.");
+        $this->summaryPeriodStart = $data['statementPeriodStart'];
+        $this->summaryPeriodEnd = $data['statementPeriodEnd'];
+
+        session()->flash('status', $created > 0
+            ? "{$created} statements generated."
+            : 'No new statements generated. Existing statements for this period were refreshed.'
+        );
     }
 
     public function recordPayment(FinanceServiceContract $finance): void
@@ -233,20 +251,37 @@ class ManageFinancials extends Component
         $this->ensureCanManageFinancials();
 
         $data = $this->validate([
-            'eftDisk' => ['required', 'string', 'max:80'],
-            'eftPath' => ['required', 'string', 'max:255'],
+            'eftImportFile' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
         ]);
 
-        $finance->createEftImport(new EftImportData((int) auth()->id(), $data['eftDisk'], $data['eftPath']));
+        $path = $data['eftImportFile']->store('imports/eft/'.now()->format('Y/m'), 'local');
 
-        $this->reset(['eftPath']);
+        $finance->createEftImport(new EftImportData((int) auth()->id(), 'local', $path));
+
+        $this->reset(['eftImportFile']);
         session()->flash('status', 'EFT import queued.');
+    }
+
+    public function createLedgerImport(FinanceServiceContract $finance): void
+    {
+        $this->ensureCanManageFinancials();
+
+        $data = $this->validate([
+            'ledgerImportFile' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+        ]);
+
+        $path = $data['ledgerImportFile']->store('imports/ledger/'.now()->format('Y/m'), 'local');
+
+        $finance->createLedgerImport(new LedgerImportData((int) auth()->id(), 'local', $path));
+
+        $this->reset(['ledgerImportFile']);
+        session()->flash('status', 'Ledger import queued.');
     }
 
     public function render(FinanceServiceContract $finance): View
     {
         return view('finance::livewire.pages.manage-financials', [
-            'summary' => $finance->summary(),
+            'summary' => $finance->summary($this->summaryPeriodStart, $this->summaryPeriodEnd),
             'canManageFinancials' => $this->canManageFinancials(),
             'paymentMethodOptions' => $this->paymentMethodOptions(),
             'properties' => Property::query()->orderBy('property_number')->limit(200)->get(),
@@ -332,12 +367,12 @@ class ManageFinancials extends Component
 
         return BillingAccount::query()
             ->with(['owner', 'latestStatement'])
+            ->withSum(['charges as outstanding_balance' => fn ($query) => $query->where('balance', '>', 0)], 'balance')
             ->active()
             ->orderBy('owner_name')
-            ->limit(200)
             ->get()
             ->map(function (BillingAccount $account): array {
-                $balance = (float) ($account->latestStatement?->closing_balance ?? $account->opening_balance);
+                $balance = (float) ($account->outstanding_balance ?? 0);
 
                 return [
                     'account' => $account,
