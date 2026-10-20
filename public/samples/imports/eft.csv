@@ -1,0 +1,2 @@
+account_reference,amount,reference,paid_at,description
+EXAMPLE-ACCOUNT-001,1500.00,EXAMPLE-EFT-001,2026-10-01,Levy payment

@@ -118,6 +118,9 @@
 
                 <form wire:submit="createLedgerImport" class="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                     <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Import ledger CSV</h2>
+                <a href="{{ asset('samples/imports/ledger.csv') }}" download="ledger-sample.csv" class="inline-block text-sm font-medium text-blue-600 underline dark:text-blue-400">Download sample CSV</a>
+                <a href="{{ route('admin.import-exports.download', 'ledger') }}" class="ml-4 inline-block text-sm font-medium text-blue-600 underline dark:text-blue-400">Download current table CSV</a>
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">Replace the example row with your own data. The property address must match an existing property. Table downloads include importable ledger entry types; reversal entries are excluded.</p>
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">Ledger file
                         <input wire:model="ledgerImportFile" type="file" accept=".csv,.txt,text/csv" class="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                         @error('ledgerImportFile') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
@@ -306,6 +309,9 @@
         <div class="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
             <form wire:submit="createEftImport" class="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Queue EFT import</h2>
+                <a href="{{ asset('samples/imports/eft.csv') }}" download="eft-sample.csv" class="inline-block text-sm font-medium text-blue-600 underline dark:text-blue-400">Download sample CSV</a>
+                <a href="{{ route('admin.import-exports.download', 'eft') }}" class="ml-4 inline-block text-sm font-medium text-blue-600 underline dark:text-blue-400">Download current table CSV</a>
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">Replace the example row with your own data. Use an existing billing account number, property reference or owner email for account_reference.</p>
                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">EFT file
                     <input wire:model="eftImportFile" type="file" accept=".csv,.txt,text/csv" class="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                     @error('eftImportFile') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror

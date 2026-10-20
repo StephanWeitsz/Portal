@@ -1,4 +1,8 @@
 <div class="space-y-6">
+    @if (auth()->user()?->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']))
+        <livewire:community-import type="vehicles" />
+    @endif
+
     @php($heading = __('Vehicle approvals'))
     @php($subheading = __('Review household-linked vehicle tag applications and record approval decisions.'))
     @include('admin.partials.header')

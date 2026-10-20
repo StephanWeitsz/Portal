@@ -1,0 +1,2 @@
+property_number,street,occupant_name,occupant_email,plate_number,make,model,color,state
+8,Crake Place,Example Resident,resident@example.com,ABC123GP,Toyota,Corolla,White,pending

@@ -5,6 +5,10 @@
     @php($actionLabel = __('Add household'))
     @include('admin.partials.header')
 
+    <div class="mb-4">
+        <livewire:community-import type="households" />
+    </div>
+
     <form method="GET" action="{{ route('admin.households.index') }}" class="mb-4 flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 md:flex-row md:items-end">
         <label class="flex-1 text-sm font-medium text-zinc-700 dark:text-zinc-200">
             Search households

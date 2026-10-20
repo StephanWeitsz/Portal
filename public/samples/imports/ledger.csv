@@ -1,0 +1,2 @@
+property_number,street,entry_type,amount,direction,effective_date,description,external_reference
+8,Crake Place,levy,1500.00,debit,2026-10-01,Monthly levy,EXAMPLE-LEVY-001

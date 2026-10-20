@@ -1,5 +1,9 @@
 
 <section class="flex h-full w-full flex-1 flex-col gap-6">
+    @if (auth()->user()?->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']))
+        <livewire:community-import type="residents" />
+    @endif
+
     <div class="flex flex-col gap-1">
         <flux:heading size="xl">{{ __('Residents') }}</flux:heading>
         <flux:subheading>{{ __('Resident, tenant, and owner history by property.') }}</flux:subheading>

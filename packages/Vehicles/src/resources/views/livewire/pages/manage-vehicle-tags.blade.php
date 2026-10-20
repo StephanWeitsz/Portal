@@ -1,4 +1,8 @@
 <div class="space-y-6">
+    @if (auth()->user()?->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']))
+        <livewire:community-import type="vehicles" />
+    @endif
+
     <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Vehicle tags</h1>
