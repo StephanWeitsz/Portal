@@ -1,13 +1,14 @@
-<div class="space-y-6">
-    <div>
-        <h1 class="text-2xl font-semibold text-zinc-950 dark:text-white">Resident Dashboard</h1>
-        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Your balance, notices, events, payments, tickets, and marketplace ads.</p>
-    </div>
+<div class="portal-dashboard space-y-6">
+    <x-section-banner :dashboard="true">
+        <h1>Welcome home, <span>{{ str(auth()->user()->name)->before(' ') }}.</span></h1>
+        <p>Your home, your community. Everything you need, all in one place.</p>
+        <span class="portal-welcome-label">{{ __('Resident Dashboard') }}</span>
+    </x-section-banner>
 
     @include('livewire.dashboards.partials.summary-cards', ['cards' => $dashboard['summaryCards']])
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-lg font-semibold">Recent payments</h2>
                 <span class="text-sm text-zinc-500">6 months</span>
@@ -30,7 +31,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Tickets</h2>
             <div class="mt-4 space-y-3">
                 @forelse ($dashboard['tickets'] as $ticket)
@@ -46,7 +47,7 @@
     </div>
 
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Notices</h2>
             <div class="mt-4 space-y-4">
                 @forelse ($dashboard['notices'] as $notice)
@@ -60,7 +61,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Events</h2>
             <div class="mt-4 space-y-4">
                 @forelse ($dashboard['events'] as $event)
@@ -74,7 +75,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Ads</h2>
             <div class="mt-4 space-y-4">
                 @forelse ($dashboard['ads'] as $ad)

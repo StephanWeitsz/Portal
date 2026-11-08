@@ -1,23 +1,25 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="portal-shell min-h-screen antialiased">
+        <flux:sidebar sticky collapsible="mobile" class="portal-sidebar border-e">
             <flux:sidebar.header>
-                <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
+                <a href="{{ route('dashboard') }}" class="portal-brand" wire:navigate>
+                    <img src="{{ asset('images/logo/logo.png') }}" alt="" class="size-11 rounded-xl object-contain bg-white p-1" />
+                    <span><strong>Riebeeck Village</strong><small>HOA COMMUNITY PORTAL</small></span>
+                </a>
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
-            <flux:sidebar.group :heading="__('Portal')" class="grid">
-                <flux:navbar.item icon="" :href="route('home')" :current="request()->routeIs('homepage')" wire:navigate>
-                    {{ __('Back') }}
-                </flux:navbar.item>
-            </flux:sidebar.group>
-            
+            <a href="{{ route('home') }}" class="portal-back" wire:navigate>
+                <flux:icon.arrow-left variant="micro" class="size-4" />
+                {{ __('Back to village website') }}
+            </a>
+
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
+                <flux:sidebar.group :heading="__('Your community')" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
@@ -159,9 +161,10 @@
         </flux:sidebar>
 
         <!-- Mobile User Menu -->
-        <flux:header class="lg:hidden">
+        <flux:header class="portal-mobile-header lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
+            <span class="text-sm font-semibold text-blue-600 dark:text-blue-300">Riebeeck Village</span>
             <flux:spacer />
 
             <flux:dropdown position="top" align="end">

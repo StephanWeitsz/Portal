@@ -1,13 +1,14 @@
-<div class="space-y-6">
-    <div>
-        <h1 class="text-2xl font-semibold text-zinc-950 dark:text-white">Managing Agent Dashboard</h1>
-        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Collections, arrears, imports, reconciliations, and aging reports.</p>
-    </div>
+<div class="portal-dashboard space-y-6">
+    <x-section-banner :dashboard="true">
+        <h1>Your village at a glance.</h1>
+        <p>A clear view of your community’s finances, collections, and accounts.</p>
+        <span class="portal-welcome-label">{{ __('Managing Agent Dashboard') }}</span>
+    </x-section-banner>
 
     @include('livewire.dashboards.partials.summary-cards', ['cards' => $dashboard['summaryCards']])
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-lg font-semibold">Collections</h2>
                 <span class="text-sm text-zinc-500">6 months</span>
@@ -17,7 +18,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Aging report</h2>
             <div class="mt-4 space-y-3">
                 @foreach ($dashboard['aging'] as $bucket)
@@ -31,7 +32,7 @@
     </div>
 
     <div class="grid gap-6 xl:grid-cols-2">
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Imports</h2>
             <div class="mt-4 overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-800">
                 <table class="w-full text-left text-sm">
@@ -59,7 +60,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Reconciliations</h2>
             <div class="mt-4 space-y-3">
                 @forelse ($dashboard['reconciliations'] as $payment)
