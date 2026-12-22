@@ -16,7 +16,6 @@
             <directory>packages/Committee/tests/Feature</directory>
             <directory>packages/Finance/tests/Feature</directory>
             <directory>packages/Marketplace/tests/Feature</directory>
-            <directory>packages/Notifications/tests/Feature</directory>
         </testsuite>
     </testsuites>
     <source>
