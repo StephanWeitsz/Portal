@@ -10,6 +10,7 @@ use Packages\Finance\Models\LedgerEntry;
 use Packages\Households\Models\Household;
 use Packages\Occupancy\Models\Occupancy;
 use Packages\Properties\Models\Property;
+use Packages\Rules\Models\HoaRule;
 use Packages\Vehicles\Models\VehicleTagApplication;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,7 +19,7 @@ class ImportTableExportController extends Controller
     public function __invoke(string $type): StreamedResponse
     {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']), 403);
-        abort_unless(in_array($type, ['properties', 'households', 'residents', 'vehicles', 'ledger', 'eft'], true), 404);
+        abort_unless(in_array($type, ['properties', 'households', 'residents', 'vehicles', 'ledger', 'eft', 'rules'], true), 404);
 
         // Share the sample's header so the downloads always follow the import format.
         $sample = fopen(public_path("samples/imports/{$type}.csv"), 'r');
@@ -41,6 +42,7 @@ class ImportTableExportController extends Controller
     private function query(string $type): Builder
     {
         return match ($type) {
+            'rules' => HoaRule::query(),
             'properties' => Property::query(),
             'households' => Household::query(),
             'residents' => Occupancy::with(['property', 'occupant.household', 'resident']),
@@ -53,6 +55,7 @@ class ImportTableExportController extends Controller
     private function row(string $type, Model $record): array
     {
         return match ($type) {
+            'rules' => [$record->category, $record->title, $record->description, $record->effective_date?->toDateString(), $record->status],
             'properties' => [$record->property_number, $record->street, $record->section, $record->status],
             'households' => [$record->property_id, $record->household_name, $record->payment_status],
             'residents' => [

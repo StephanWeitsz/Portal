@@ -22,6 +22,6 @@ it('registers CSV import commands when the application boots for a web request',
 
     expect($result['console'])->toBeFalse()
         ->and($result['commands'])->toContain(
-            'vehicles:import', 'properties:import', 'households:import', 'occupancy:import',
+            'vehicles:import', 'properties:import', 'households:import', 'occupancy:import', 'hoa-rules:import',
         );
 });

@@ -36,7 +36,7 @@ it('exports the sample headers even for an empty table', function (string $type)
     $headers = fgetcsv($sample);
     fclose($sample);
     expect(exportedImportRows($response))->toBe([$headers]);
-})->with(['properties', 'households', 'residents', 'vehicles', 'ledger', 'eft']);
+})->with(['properties', 'households', 'residents', 'vehicles', 'ledger', 'eft', 'rules']);
 
 it('exports linked community records in import column order', function (): void {
     $property = Property::create(['property_number' => '8', 'street' => 'Crake Place', 'section' => 'A', 'status' => 'active']);
@@ -59,7 +59,7 @@ it('exports linked community records in import column order', function (): void 
 
 it('rejects unauthorized table downloads', function (string $type): void {
     $this->actingAs(User::factory()->create())->get(route('admin.import-exports.download', $type))->assertForbidden();
-})->with(['properties', 'households', 'residents', 'vehicles', 'ledger', 'eft']);
+})->with(['properties', 'households', 'residents', 'vehicles', 'ledger', 'eft', 'rules']);
 
 it('rejects unknown export types', function (): void {
     $this->actingAs($this->admin)->get(route('admin.import-exports.download', 'users'))->assertNotFound();

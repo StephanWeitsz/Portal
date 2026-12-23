@@ -24,6 +24,12 @@ class CommunityImport extends Component
     public ?bool $successful = null;
 
     private const IMPORTS = [
+        'rules' => [
+            'label' => 'HOA rules',
+            'command' => 'hoa-rules:import',
+            'headers' => ['category', 'title', 'description'],
+            'help' => 'Optional columns: effective_date (YYYY-MM-DD) and status (draft, approved or discard). Status defaults to draft. Existing rules match by category and title. Each import records a version. The whole file is checked before changes are saved.',
+        ],
         'properties' => [
             'label' => 'properties',
             'command' => 'properties:import',
@@ -55,6 +61,7 @@ class CommunityImport extends Component
         $this->authorizeImport();
         abort_unless(isset(self::IMPORTS[$type]), 404);
         $this->type = $type;
+        $this->authorizeImport();
     }
 
     public function runImport(): void
@@ -81,7 +88,7 @@ class CommunityImport extends Component
         }
 
         $arguments = ['file' => $path, '--no-interaction' => true];
-        if (in_array($this->type, ['residents', 'vehicles'], true)) {
+        if (in_array($this->type, ['residents', 'vehicles', 'rules'], true)) {
             $arguments['--dry-run'] = $this->dryRun;
         }
 
@@ -89,17 +96,25 @@ class CommunityImport extends Component
             $exitCode = Artisan::call($definition['command'], $arguments);
             $this->output = trim(Artisan::output());
             $this->successful = $exitCode === 0;
+            if ($this->successful && $this->type === 'rules' && ! $this->dryRun) {
+                $this->dispatch('hoa-rules-imported');
+            }
             $this->reset('file');
         } catch (\Throwable $exception) {
             report($exception);
             $this->successful = false;
-            $this->output = 'Import stopped unexpectedly. Some rows may already have been imported. Check the CSV and try again, or contact an administrator.';
+            $this->output = $this->type === 'rules'
+                ? 'Import stopped unexpectedly. No rule changes were saved. Check the CSV and try again, or contact an administrator.'
+                : 'Import stopped unexpectedly. Some rows may already have been imported. Check the CSV and try again, or contact an administrator.';
         }
     }
 
     private function authorizeImport(): void
     {
         abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']), 403);
+        if (isset($this->type) && $this->type === 'rules') {
+            abort_unless(auth()->user()->can('rules.create') && auth()->user()->can('rules.update') && auth()->user()->can('rules.approve'), 403);
+        }
     }
 
     public function render()

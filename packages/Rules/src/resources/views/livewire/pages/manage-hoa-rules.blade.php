@@ -18,6 +18,10 @@
         </div>
     @endif
 
+    @if (auth()->user()->can('rules.create') && auth()->user()->can('rules.update') && auth()->user()->can('rules.approve'))
+        <livewire:community-import type="rules" />
+    @endif
+
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(340px,440px)]">
         <div class="space-y-6">
             @if($showForm)

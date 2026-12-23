@@ -20,10 +20,7 @@ class RulesServiceProvider extends AbstractModuleServiceProvider
 
         Gate::policy(HoaRule::class, HoaRulePolicy::class);
 
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                ImportHoaRules::class,
-            ]);
-        }
+        // The admin CSV importer invokes this command during web requests.
+        $this->commands([ImportHoaRules::class]);
     }
 }

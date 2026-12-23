@@ -4,6 +4,7 @@ namespace Packages\Rules\Livewire\Pages;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -38,6 +39,12 @@ class ManageHoaRules extends Component
     {
         $this->authorize('viewAny', HoaRule::class);
         $this->selectedRuleId = request()->integer('rule') ?: null;
+    }
+
+    #[On('hoa-rules-imported')]
+    public function refreshImportedRules(): void
+    {
+        $this->resetPage();
     }
 
     public function updatedSearch(): void
