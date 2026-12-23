@@ -2,8 +2,8 @@
 
 namespace Packages\Households\Providers;
 
-use Packages\Core\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Households\Console\Commands\ImportHouseholds;
 use Packages\Households\Contracts\HouseholdsServiceContract;
 use Packages\Households\Models\Household;
@@ -27,10 +27,9 @@ class HouseholdsServiceProvider extends AbstractModuleServiceProvider
 
         Gate::policy(Household::class, HouseholdsPolicy::class);
 
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                ImportHouseholds::class,
-            ]);
-        }
+        // The web CSV importer also invokes this command via Artisan::call.
+        $this->commands([
+            ImportHouseholds::class,
+        ]);
     }
 }

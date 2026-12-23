@@ -27,10 +27,9 @@ class OccupancyServiceProvider extends AbstractModuleServiceProvider
 
         Gate::policy(Occupancy::class, OccupancyPolicy::class);
 
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                ImportOccupancy::class,
-            ]);
-        }
+        // The web CSV importer also invokes this command via Artisan::call.
+        $this->commands([
+            ImportOccupancy::class,
+        ]);
     }
 }

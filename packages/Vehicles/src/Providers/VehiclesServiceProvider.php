@@ -20,10 +20,9 @@ class VehiclesServiceProvider extends AbstractModuleServiceProvider
 
         Gate::policy(VehicleTagApplication::class, VehicleTagApplicationPolicy::class);
 
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                ImportVehicles::class,
-            ]);
-        }
+        // The web CSV importer also invokes this command via Artisan::call.
+        $this->commands([
+            ImportVehicles::class,
+        ]);
     }
 }

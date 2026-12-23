@@ -2,9 +2,9 @@
 
 namespace Packages\Properties\Providers;
 
-use Packages\Core\Support\AbstractModuleServiceProvider;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Occupancy\Events\OccupancyEvent;
 use Packages\Ownerships\Events\OwnershipsEvent;
 use Packages\Properties\Console\Commands\ImportProperties;
@@ -34,10 +34,9 @@ class PropertiesServiceProvider extends AbstractModuleServiceProvider
         Event::listen(OwnershipsEvent::class, [PropertiesListener::class, 'handle']);
         Event::listen(OccupancyEvent::class, [PropertiesListener::class, 'handle']);
 
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                ImportProperties::class,
-            ]);
-        }
+        // The web CSV importer also invokes this command via Artisan::call.
+        $this->commands([
+            ImportProperties::class,
+        ]);
     }
 }
