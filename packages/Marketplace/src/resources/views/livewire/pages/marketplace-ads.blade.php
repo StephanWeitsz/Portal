@@ -5,7 +5,6 @@
             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Browse resident ads and send an interest note to the seller.</p>
         </div>
 
-        <a href="{{ route('community.posts.create', ['type' => 'marketplace_ad']) }}" class="inline-flex w-fit rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200">New ad</a>
     </div>
 
     @if (session('status'))
@@ -13,6 +12,8 @@
             {{ session('status') }}
         </div>
     @endif
+
+    <livewire:marketplace-membership />
 
     <input wire:model.live.debounce.300ms="search" type="search" class="w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950" placeholder="Search ads">
 

@@ -47,7 +47,9 @@ class PostForm extends Component
         $this->authorize('create', CommunityPost::class);
 
         $selectedType = PostType::from($this->type);
-        if ($selectedType !== PostType::MarketplaceAd && ! auth()->user()?->can('createType', [CommunityPost::class, $selectedType])) {
+        if ($selectedType === PostType::MarketplaceAd) {
+            $this->authorize('createType', [CommunityPost::class, $selectedType]);
+        } elseif (! auth()->user()?->can('createType', [CommunityPost::class, $selectedType])) {
             $this->type = PostType::General->value;
         }
     }

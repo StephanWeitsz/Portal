@@ -4,6 +4,9 @@
             <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Financials</h1>
             <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{{ $canManageFinancials ? 'Manage ledger activity, levies, statements, payments, recurring payments, and EFT reconciliation.' : 'Submit payments and proof of payment.' }}</p>
         </div>
+        @if ($canManageFinancials)
+            <a href="{{ route('marketplace.index') }}#marketplace-fee-ledger" class="text-sm font-medium underline">Marketplace fee ledger</a>
+        @endif
     </div>
 
     @if (session('status'))

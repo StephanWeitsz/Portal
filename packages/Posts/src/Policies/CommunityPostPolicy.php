@@ -2,6 +2,7 @@
 
 namespace Packages\Posts\Policies;
 
+use Packages\Marketplace\Models\MarketplaceFeePayment;
 use Packages\Posts\Enums\ModerationStatus;
 use Packages\Posts\Enums\PostType;
 use Packages\Posts\Models\CommunityPost;
@@ -30,7 +31,8 @@ class CommunityPostPolicy
 
     public function createType(User $user, PostType $type): bool
     {
-        return $this->create($user) && (! $type->committeeOnly() || CommunityAccess::canPostCommitteeContent($user));
+        return ($type !== PostType::MarketplaceAd || MarketplaceFeePayment::canPost($user))
+            && $this->create($user) && (! $type->committeeOnly() || CommunityAccess::canPostCommitteeContent($user));
     }
 
     public function update(User $user, CommunityPost $post): bool
