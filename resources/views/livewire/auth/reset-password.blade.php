@@ -1,12 +1,16 @@
-<x-layouts::auth :title="__('Reset password')">
+@php($settingPassword = request()->boolean('setup') || old('setup') === '1')
+<x-layouts::auth :title="$settingPassword ? __('Set password') : __('Reset password')">
     <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Reset password')" :description="__('Please enter your new password below')" />
+        <x-auth-header :title="$settingPassword ? __('Set password') : __('Reset password')" :description="$settingPassword ? __('Welcome! Choose a password to start using your account.') : __('Please enter your new password below')" />
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
         <form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-6">
             @csrf
+            @if ($settingPassword)
+                <input type="hidden" name="setup" value="1">
+            @endif
             <!-- Token -->
             <input type="hidden" name="token" value="{{ request()->route('token') }}">
 
@@ -46,7 +50,7 @@
 
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="reset-password-button">
-                    {{ __('Reset password') }}
+                    {{ $settingPassword ? __('Set password') : __('Reset password') }}
                 </flux:button>
             </div>
         </form>

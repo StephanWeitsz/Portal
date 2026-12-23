@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\WelcomeUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Password as PasswordBroker;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -46,7 +48,6 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::defaults()],
             'roles' => ['array'],
             'roles.*' => ['exists:roles,name'],
         ]);
@@ -54,14 +55,33 @@ class UserController extends Controller
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
-            'password' => Hash::make($data['password']),
+            'password' => Hash::make(Str::random(64)),
             'email_verified_at' => now(),
         ]);
         $assignedRoles = $data['roles'] ?? [];
         $user->syncRoles($assignedRoles);
         $this->recordUserRoleChange($user, [], $assignedRoles, 'user roles assigned');
 
-        return redirect()->route('admin.users.index')->with('status', 'User created.');
+        try {
+            $status = PasswordBroker::broker(config('fortify.passwords'))->sendResetLink([
+                'email' => $user->email,
+            ], function (User $user, string $token): void {
+                $user->notify(new WelcomeUser($token));
+            });
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('admin.users.edit', $user)
+                ->withErrors(['password_reset' => __('User created, but the password setup email could not be sent. Please try sending a password reset link again.')]);
+        }
+
+        if ($status !== PasswordBroker::RESET_LINK_SENT) {
+            return redirect()->route('admin.users.edit', $user)
+                ->withErrors(['password_reset' => __('User created, but the password setup link could not be sent.').' '.__($status)]);
+        }
+
+        return redirect()->route('admin.users.index')
+            ->with('status', __('User created. A welcome email with a link to set their password has been emailed to :email.', ['email' => $user->email]));
     }
 
     public function edit(User $user): View
@@ -74,7 +94,6 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
-            'password' => ['nullable', 'confirmed', Password::defaults()],
             'roles' => ['array'],
             'roles.*' => ['exists:roles,name'],
         ]);
@@ -82,9 +101,6 @@ class UserController extends Controller
         $previousRoles = $user->roles()->pluck('name')->sort()->values()->all();
 
         $user->fill(['name' => $data['name'], 'email' => $data['email']]);
-        if (! empty($data['password'])) {
-            $user->password = Hash::make($data['password']);
-        }
         $user->save();
 
         $assignedRoles = collect($data['roles'] ?? [])->sort()->values()->all();
@@ -92,6 +108,21 @@ class UserController extends Controller
         $this->recordUserRoleChange($user, $previousRoles, $assignedRoles, 'user roles updated');
 
         return redirect()->route('admin.users.index')->with('status', 'User updated.');
+    }
+
+    public function sendPasswordResetLink(User $user): RedirectResponse
+    {
+        $status = PasswordBroker::broker(config('fortify.passwords'))->sendResetLink([
+            'email' => $user->email,
+        ]);
+
+        if ($status !== PasswordBroker::RESET_LINK_SENT) {
+            return redirect()->route('admin.users.edit', $user)
+                ->withErrors(['password_reset' => __($status)]);
+        }
+
+        return redirect()->route('admin.users.edit', $user)
+            ->with('status', __('A password reset link has been emailed to :email.', ['email' => $user->email]));
     }
 
     public function destroy(User $user): RedirectResponse

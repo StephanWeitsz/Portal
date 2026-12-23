@@ -29,6 +29,7 @@ Route::middleware(['auth', 'role:super-admin|hoa-admin|managing-agent'])
     ->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('import-exports/{type}', ImportTableExportController::class)->name('import-exports.download');
+        Route::post('users/{user}/password-reset', [UserController::class, 'sendPasswordResetLink'])->name('users.password-reset');
         Route::resource('users', UserController::class)->except(['show']);
         Route::get('resident-applications', [ResidentApplicationController::class, 'index'])->name('resident-applications.index');
         Route::get('resident-applications/{residentApplication}', [ResidentApplicationController::class, 'show'])->name('resident-applications.show');
