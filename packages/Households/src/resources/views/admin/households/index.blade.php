@@ -22,7 +22,7 @@
         </div>
     </form>
 
-    <div class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
+    <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
         <table class="w-full text-left text-sm">
             <thead class="bg-zinc-50 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"><tr><th class="p-3">Household</th><th class="p-3">Property</th><th class="p-3">Primary contact</th><th class="p-3">Occupants</th><th class="p-3">Payment</th><th class="p-3"></th></tr></thead>
             <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">

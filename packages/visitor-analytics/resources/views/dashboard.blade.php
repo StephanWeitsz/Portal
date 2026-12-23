@@ -113,7 +113,7 @@
                 @php($max = $barMax($items))
                 @php($total = max(1, collect($items)->sum('value')))
                 <section class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                    <div class="flex items-start justify-between gap-4">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
                         <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ $title }}</h2>
                         @if ($items->isNotEmpty())
                             <div class="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{{ __('Total: :count', ['count' => number_format($items->sum('value'))]) }}</div>
@@ -217,7 +217,7 @@
                 <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Top referrers') }}</h2>
                 <div class="mt-5 space-y-3">
                     @forelse ($referrers as $referrer)
-                        <div class="flex items-start justify-between gap-4 text-sm">
+                        <div class="flex flex-wrap items-start justify-between gap-4 text-sm">
                             <span class="break-all text-zinc-600 dark:text-zinc-300">{{ $referrer->referrer }}</span>
                             <strong class="tabular-nums text-zinc-950 dark:text-white">{{ number_format($referrer->visitors) }}</strong>
                         </div>

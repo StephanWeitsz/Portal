@@ -153,3 +153,16 @@ select:focus[data-flux-control] {
     .portal-section-symbol { top: 1.3rem; right: 1.1rem; transform: none; width: 2rem; height: 2rem; border-radius: .6rem; }
     .portal-section-symbol svg { width: 1.1rem; height: 1.1rem; }
 }
+
+/* Keep portal cards within the viewport while tables scroll inside their panels. */
+.portal-main .grid > * { min-width: 0; }
+.portal-main { overflow-wrap: anywhere; }
+.portal-main input:not([type="checkbox"]):not([type="radio"]),
+.portal-main select, .portal-main textarea { min-width: 0; max-width: 100%; }
+.portal-main .overflow-x-auto { max-width: 100%; }
+.portal-main table { overflow-wrap: normal; }
+@media (max-width: 40rem) {
+    .portal-main { padding: 1.25rem 1rem; }
+    .portal-main input:not([type="checkbox"]):not([type="radio"]),
+    .portal-main select, .portal-main textarea { font-size: 1rem; }
+}

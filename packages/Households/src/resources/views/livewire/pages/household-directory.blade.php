@@ -121,7 +121,7 @@
         </button>
     </form>
 
-    <div class="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700">
+    <div class="overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-700">
         <table class="w-full text-left text-sm">
             <thead class="bg-neutral-50 text-xs uppercase text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
                 <tr>

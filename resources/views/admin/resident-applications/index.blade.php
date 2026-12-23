@@ -3,7 +3,7 @@
     @php($subheading = __('Review resident access requests before portal access is granted.'))
     @include('admin.partials.header')
 
-    <div class="mb-4 flex gap-2">
+    <div class="mb-4 flex flex-wrap gap-2">
         @foreach(['pending' => __('Pending'), 'approved' => __('Approved'), 'rejected' => __('Rejected'), 'all' => __('All')] as $value => $label)
             <a href="{{ route('admin.resident-applications.index', $value === 'all' ? [] : ['status' => $value]) }}" class="rounded-md px-3 py-2 text-sm font-medium {{ $status === $value || ($value === 'all' && ! in_array($status, ['pending', 'approved', 'rejected'], true)) ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800' }}">
                 {{ $label }}
@@ -11,7 +11,7 @@
         @endforeach
     </div>
 
-    <div class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
+    <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
         <table class="w-full text-left text-sm">
             <thead class="bg-zinc-50 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
                 <tr>

@@ -34,7 +34,7 @@
     <div class="grid gap-6 xl:grid-cols-2">
         <section class="portal-panel rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 class="text-lg font-semibold">Imports</h2>
-            <div class="mt-4 overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-800">
+            <div class="mt-4 overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-zinc-50 text-zinc-500 dark:bg-zinc-800">
                         <tr>

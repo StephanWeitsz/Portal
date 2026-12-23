@@ -145,7 +145,7 @@
                 </label>
             </div>
 
-            <div class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
+            <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-zinc-50 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
                         <tr>
