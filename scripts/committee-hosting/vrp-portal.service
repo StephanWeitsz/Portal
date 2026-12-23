@@ -1,0 +1,16 @@
+[Unit]
+Description=VRP original Laravel portal for committee testing
+After=network.target
+
+[Service]
+WorkingDirectory=/home/stevewe/Projects/Portal
+EnvironmentFile=/home/stevewe/Projects/Portal/.local/committee.env
+ExecStart=/usr/bin/php artisan serve --host=127.0.0.1 --port=8092 --tries=1 --no-reload
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=Email-restricted Cloudflare tunnel for VRP committee testing
+After=network-online.target vrp-portal.service
+Wants=network-online.target vrp-portal.service
+
+[Service]
+WorkingDirectory=/home/stevewe/Projects/Portal
+ExecStart=/usr/bin/python3 /home/stevewe/Projects/Portal/scripts/committee-hosting/tunnel.py
+Restart=on-failure
+RestartSec=15
+KillMode=control-group
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

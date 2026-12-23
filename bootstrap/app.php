@@ -24,6 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\TrustHttpsProxy::class,
         );
 
+        // The committee tunnel reaches the app through a loopback-only listener.
+        if (env('PORTAL_TRUST_LOOPBACK_PROXY', false)) {
+            $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        }
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,

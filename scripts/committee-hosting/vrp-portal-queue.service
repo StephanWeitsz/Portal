@@ -1,0 +1,15 @@
+[Unit]
+Description=VRP committee portal background jobs
+After=vrp-portal.service
+
+[Service]
+WorkingDirectory=/home/stevewe/Projects/Portal
+EnvironmentFile=/home/stevewe/Projects/Portal/.local/committee.env
+ExecStart=/usr/bin/php artisan queue:work --queue=imports,reconciliation,default --sleep=3 --tries=1 --timeout=300
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
