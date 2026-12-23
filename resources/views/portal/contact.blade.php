@@ -1,12 +1,12 @@
 <x-layouts::home.header :title="$title ?? null">
-    <div class="pt-4 bg-gray-100">
-        <div class="min-h-screen flex flex-col items-center pt-6 sm:pt-0">
-            <div class="w-full md:max-w-5xl mt-6 p-6 bg-white shadow-md overflow-hidden sm:rounded-lg prose">
-                <div class="max-w-6xl mx-auto px-6 py-16 text-gray-800">
+    <div class="pt-24 bg-gray-100 [overflow-wrap:anywhere]">
+        <div class="min-h-screen flex flex-col items-center">
+            <div class="w-full md:max-w-5xl p-4 sm:p-6 bg-white shadow-md sm:rounded-lg prose">
+                <div class="max-w-6xl mx-auto px-0 sm:px-6 py-8 sm:py-16 text-gray-800">
 
                     <!-- Hero Section -->
-                    <section class="text-center mb-20">
-                        <h1 class="text-5xl font-bold mb-6">
+                    <section class="text-center mb-12 sm:mb-20">
+                        <h1 class="text-3xl sm:text-5xl font-bold mb-6">
                             Contact Us
                         </h1>
 
@@ -21,7 +21,7 @@
                     <section class="grid lg:grid-cols-2 gap-12 items-start">
 
                         <!-- Contact Information -->
-                        <div class="bg-gray-100 rounded-3xl p-10">
+                        <div class="bg-gray-100 rounded-3xl p-5 sm:p-10">
 
                             <h2 class="text-3xl font-bold mb-6">
                                 Get In Touch
@@ -92,54 +92,54 @@
                         </div>
 
                         <!-- Contact Form -->
-                        <div class="bg-white border rounded-3xl p-10 shadow-sm">
+                        <div class="bg-white border rounded-3xl p-5 sm:p-10 shadow-sm">
 
                             <form method="POST" action="{{ route('contact.send') }}" class="space-y-6">
                                 @csrf
 
                                 <!-- Name -->
                                 <div>
-                                    <label class="block text-sm font-medium mb-2">
+                                    <label for="contact-name" class="block text-sm font-medium mb-2">
                                         Full Name
                                     </label>
 
                                     <input type="text"
-                                        name="name"
+                                        id="contact-name" name="name"
                                         required
                                         class="w-full rounded-xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
 
                                 <!-- Email -->
                                 <div>
-                                    <label class="block text-sm font-medium mb-2">
+                                    <label for="contact-email" class="block text-sm font-medium mb-2">
                                         Email Address
                                     </label>
 
                                     <input type="email"
-                                        name="email"
+                                        id="contact-email" name="email"
                                         required
                                         class="w-full rounded-xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
 
                                 <!-- Subject -->
                                 <div>
-                                    <label class="block text-sm font-medium mb-2">
+                                    <label for="contact-subject" class="block text-sm font-medium mb-2">
                                         Subject
                                     </label>
 
                                     <input type="text"
-                                        name="subject"
+                                        id="contact-subject" name="subject"
                                         required
                                         class="w-full rounded-xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
 
                                 <!-- Message -->
                                 <div>
-                                    <label class="block text-sm font-medium mb-2">
+                                    <label for="contact-message" class="block text-sm font-medium mb-2">
                                         Message
                                     </label>
 
-                                    <textarea name="message"
+                                    <textarea id="contact-message" name="message"
                                             rows="8"
                                             required
                                             class="w-full rounded-xl border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>

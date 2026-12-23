@@ -1,10 +1,10 @@
 <x-layouts::home.header :title="$title ?? null">
-    <div class="pt-4 bg-gray-100">
-        <div class="min-h-screen flex flex-col items-center pt-6 sm:pt-0">
-            <div class="w-full sm:max-w-5xl mt-6 p-6 bg-white shadow-md overflow-hidden sm:rounded-lg prose">
-                <div class="max-w-5xl mt-10 mx-auto px-6 py-12 text-gray-800">
+    <div class="pt-24 bg-gray-100 [overflow-wrap:anywhere]">
+        <div class="min-h-screen flex flex-col items-center">
+            <div class="w-full sm:max-w-5xl p-4 sm:p-6 bg-white shadow-md sm:rounded-lg prose">
+                <div class="max-w-5xl mx-auto px-0 sm:px-6 py-8 sm:py-12 text-gray-800">
                     <div class="mb-10">
-                        <h1 class="text-4xl font-bold mb-3">Terms and Conditions</h1>
+                        <h1 class="text-3xl sm:text-4xl font-bold mb-3">Terms and Conditions</h1>
                         <p class="text-gray-500">Last updated: May 30, 2026</p>
                     </div>
 

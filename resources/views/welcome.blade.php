@@ -1,8 +1,7 @@
 <x-layouts::home.header :title="$title ?? null">
-    <body class="bg-gray-100 text-gray-900">
 
         {{-- HERO SECTION --}}
-        <section class="relative h-screen overflow-hidden">
+        <section class="relative min-h-screen min-h-svh overflow-hidden flex items-center">
             {{-- HERO IMAGE --}}
             
             <img src="{{ asset('images/hero/hero.png') }}" alt="RPV Village" class="absolute inset-0 w-full h-full object-cover" >
@@ -12,26 +11,26 @@
             </div>
             
             {{-- CONTENT --}}
-            <div class="relative mt-10 mb-8 z-10 h-full flex items-center">
+            <div class="relative z-10 w-full pt-32 pb-16 sm:pt-40 sm:pb-24">
                 <div class="max-w-7xl mx-auto px-6 w-full">
                     <div class="max-w-3xl">
                         <div class="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white mt-2 mb-6">
                             Modern Community Living 
                         </div>
-                        <h1 class="text-5xl md:text-7xl font-bold text-white leading-tight mb-6">
+                        <h1 class="text-4xl sm:text-5xl md:text-7xl font-bold text-white leading-tight mb-6">
                             Welcome to the <br> <span class="text-blue-400"> Riebeeck Village HOA </span>
                         </h1>
-                        <p class="text-xl text-gray-200 leading-relaxed mb-10">
+                        <p class="text-lg sm:text-xl text-gray-200 leading-relaxed mb-10">
                             Access notices, estate documents, resident services, visitor management, and community updates from one secure portal.</p>
-                        <div class="flex flex-wrap gap-4">
-                            <a href="#features" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-2xl font-semibold transition shadow-2xl" >
+                        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-4">
+                            <a href="#features" class="text-center bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-2xl font-semibold transition shadow-2xl" >
                                 Explore Portal 
                             </a>
-                            <a href="{{ route('login') }}" class="bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white px-8 py-4 rounded-2xl font-semibold transition" >
+                            <a href="{{ route('login') }}" class="text-center bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white px-8 py-4 rounded-2xl font-semibold transition" >
                                 Resident Login
                             </a>
                             @if (Route::has('register'))
-                                <a href="{{ route('register') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-semibold transition shadow-2xl" >
+                                <a href="{{ route('register') }}" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-semibold transition shadow-2xl" >
                                     Sign up
                                 </a>
                             @endif
@@ -122,7 +121,7 @@
                         </div>
                     </div>
                     <div class="relative">
-                        <img src=" {{ asset('images/hoa/hoaview.png') }}" alt="Modern Estate" class="rounded-3xl shadow-2xl">
+                        <img src=" {{ asset('images/hoa/hoaview.png') }}" alt="Modern Estate" class="w-full h-auto rounded-3xl shadow-2xl">
                     </div>
                 </div>
             </div>

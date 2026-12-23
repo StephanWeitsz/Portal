@@ -1,8 +1,8 @@
 <x-layouts::home.header :title="$title ?? null">
-    <div class="bg-gray-100 py-16 text-gray-900">
+    <div class="bg-gray-100 pt-24 pb-16 text-gray-900 [overflow-wrap:anywhere]">
         <div class="mx-auto max-w-5xl px-6">
-            <div class="mt-10 mb-10 text-center">
-                <h1 class="text-4xl font-bold">Public Notices</h1>
+            <div class="mt-4 sm:mt-10 mb-10 text-center">
+                <h1 class="text-3xl sm:text-4xl font-bold">Public Notices</h1>
                 <p class="mx-auto mt-4 max-w-3xl text-lg text-gray-600">Official Riebeeck Village HOA notices and communications approved for public viewing.</p>
             </div>
 

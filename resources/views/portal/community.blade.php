@@ -1,12 +1,12 @@
 <x-layouts::home.header :title="$title ?? null">
-    <div class="pt-4 bg-gray-100">
-        <div class="min-h-screen flex flex-col items-center pt-6 sm:pt-0">
-            <div class="w-full md:max-w-5xl mt-6 p-6 bg-white shadow-md overflow-hidden sm:rounded-lg prose">
-                <div class="max-w-7xl mx-auto px-6 py-16 text-gray-800">
+    <div class="pt-24 bg-gray-100 [overflow-wrap:anywhere]">
+        <div class="min-h-screen flex flex-col items-center">
+            <div class="w-full md:max-w-5xl p-4 sm:p-6 bg-white shadow-md sm:rounded-lg prose">
+                <div class="max-w-7xl mx-auto px-0 sm:px-6 py-8 sm:py-16 text-gray-800">
 
                     <!-- Hero Section -->
-                    <section class="text-center mt-10 mb-20">
-                        <h1 class="text-5xl font-bold mb-6">
+                    <section class="text-center mb-12 sm:mt-10 sm:mb-20">
+                        <h1 class="text-3xl sm:text-5xl font-bold mb-6">
                             Welcome to Our Community
                         </h1>
 
@@ -20,7 +20,7 @@
                     </section>
 
                     <!-- Security Highlight -->
-                    <section class="bg-gray-100 rounded-3xl p-10 mt-10 mb-20">
+                    <section class="bg-gray-100 rounded-3xl p-5 sm:p-10 mt-10 mb-20">
                         <div class="grid lg:grid-cols-2 gap-10 items-center">
                             <div>
                                 <h2 class="text-3xl font-bold mb-5">
@@ -45,7 +45,7 @@
                                 </p>
                             </div>
 
-                            <div class="bg-white rounded-2xl p-8 shadow-sm">
+                            <div class="bg-white rounded-2xl p-4 sm:p-8 shadow-sm">
                                 <h3 class="text-xl font-semibold mb-4">
                                     Community Safety Focus Areas
                                 </h3>
@@ -121,7 +121,7 @@
 
                         <div class="grid md:grid-cols-2 gap-8 mt-10">
 
-                            <div class="border rounded-2xl p-8 bg-white shadow-sm">
+                            <div class="border rounded-2xl p-4 sm:p-8 bg-white shadow-sm">
                                 <h3 class="text-2xl font-semibold mb-4">
                                     Chairman and Vice Chairman
                                 </h3>
@@ -133,7 +133,7 @@
                                 </p>
                             </div>
 
-                            <div class="border rounded-2xl p-8 bg-white shadow-sm">
+                            <div class="border rounded-2xl p-4 sm:p-8 bg-white shadow-sm">
                                 <h3 class="text-2xl font-semibold mb-4">
                                     Communication
                                 </h3>
@@ -144,7 +144,7 @@
                                 </p>
                             </div>
 
-                            <div class="border rounded-2xl p-8 bg-white shadow-sm">
+                            <div class="border rounded-2xl p-4 sm:p-8 bg-white shadow-sm">
                                 <h3 class="text-2xl font-semibold mb-4">
                                     Finance Portfolio
                                 </h3>
@@ -156,7 +156,7 @@
                                 </p>
                             </div>
 
-                            <div class="border rounded-2xl p-8 bg-white shadow-sm">
+                            <div class="border rounded-2xl p-4 sm:p-8 bg-white shadow-sm">
                                 <h3 class="text-2xl font-semibold mb-4">
                                     Security Portfolio
                                 </h3>
@@ -168,7 +168,7 @@
                                 </p>
                             </div>                          
 
-                            <div class="border rounded-2xl p-8 bg-white shadow-sm">
+                            <div class="border rounded-2xl p-4 sm:p-8 bg-white shadow-sm">
                                 <h3 class="text-2xl font-semibold mb-4">
                                     Maintenance Portfolio
                                 </h3>
@@ -179,7 +179,7 @@
                                 </p>
                             </div>
 
-                            <div class="border rounded-2xl p-8 bg-white shadow-sm">
+                            <div class="border rounded-2xl p-4 sm:p-8 bg-white shadow-sm">
                                 <h3 class="text-2xl font-semibold mb-4">
                                     Community Engagement Portfolio
                                 </h3>
@@ -194,7 +194,7 @@
                     </section>
 
                     <!-- Resident Participation -->
-                    <section class="bg-gray-100 rounded-3xl p-10 mt-10 mb-20">
+                    <section class="bg-gray-100 rounded-3xl p-5 sm:p-10 mt-10 mb-20">
                         <div class="text-center max-w-4xl mx-auto">
                             <h2 class="text-3xl font-bold mb-6">
                                 Resident Participation Matters
