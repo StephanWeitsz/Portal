@@ -154,6 +154,67 @@ select:focus[data-flux-control] {
     .portal-section-symbol svg { width: 1.1rem; height: 1.1rem; }
 }
 
+/* Tailwind resets native fields to zero-width borders. Flux handles its own
+   spacing, including password buttons and one-time code slots. */
+:is(.portal-registration, .portal-shell) {
+    --field-edge: #74849a;
+    --field-focus: #1d4ed8;
+    --field-muted: #52637a;
+    --field-bg: #fff;
+    --field-text: #18253c;
+    --field-button: #e2edff;
+
+    .dark & {
+        color-scheme: dark;
+        --field-edge: #879ab4;
+        --field-focus: #93c5fd;
+        --field-muted: #aabbd1;
+        --field-bg: #101b2d;
+        --field-text: #f1f5f9;
+        --field-button: #253f64;
+    }
+
+    :is(input, textarea)[data-flux-control]:not([data-invalid]) {
+        border-color: var(--field-edge);
+    }
+
+    :is(input:not([type]), input[type="text"], input[type="search"], input[type="email"],
+        input[type="tel"], input[type="url"], input[type="number"], input[type="date"],
+        input[type="datetime-local"], input[type="file"], select, textarea):not([data-flux-control], [data-flux-otp] *) {
+        min-height: 2.75rem;
+        max-width: 100%;
+        padding: .55rem .75rem;
+        border: 1px solid var(--field-edge);
+        border-radius: .5rem;
+        background-color: var(--field-bg);
+        color: var(--field-text);
+        font-weight: 400;
+
+        &::placeholder { color: var(--field-muted); }
+        &:focus { outline: 2px solid var(--field-focus); outline-offset: 2px; }
+        &:disabled, &[readonly] { background-color: var(--field-button); color: var(--field-muted); }
+        &:disabled { cursor: not-allowed; }
+        &[aria-invalid="true"], &:user-invalid { border-color: #ef4444; }
+
+        @media (max-width: 40rem) { font-size: 1rem; }
+    }
+
+    select:not(:disabled) { appearance: auto; cursor: pointer; }
+    input[type="search"]:not([data-flux-control]) {
+        padding-inline-start: 2.5rem;
+        background: var(--field-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237989a1' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15L21 21'/%3E%3C/svg%3E") no-repeat .75rem center / 1.1rem;
+    }
+    input[type="file"]::file-selector-button {
+        margin-right: .75rem;
+        padding: .25rem .6rem;
+        border-radius: .35rem;
+        background-color: var(--field-button);
+        color: var(--field-focus);
+        font-weight: 600;
+        cursor: pointer;
+    }
+}
+
 /* Keep portal cards within the viewport while tables scroll inside their panels. */
 .portal-main .grid > * { min-width: 0; }
 .portal-main { overflow-wrap: anywhere; }

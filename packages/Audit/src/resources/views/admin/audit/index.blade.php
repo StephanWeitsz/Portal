@@ -5,7 +5,7 @@
 
     <form method="GET" class="mb-4 grid gap-3 rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-700 md:grid-cols-6">
         <label class="block md:col-span-2">Search
-            <input name="search" value="{{ $filters['search'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-900" placeholder="Description, properties, changes">
+            <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-900" placeholder="Description, properties, changes">
         </label>
         <label class="block">Log
             <select name="log_name" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-900">

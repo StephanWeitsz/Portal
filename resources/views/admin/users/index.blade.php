@@ -10,6 +10,7 @@
             {{ __('Search users') }}
             <input
                 name="search"
+                type="search"
                 value="{{ $search }}"
                 placeholder="{{ __('Name, email, or role') }}"
                 class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950"

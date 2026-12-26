@@ -46,7 +46,7 @@
 
                     <div class="grid gap-4 md:grid-cols-2">
                         <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200 md:col-span-2">Resident
-                            <input wire:model.live.debounce.300ms="residentSearch" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950" placeholder="{{ __('Type at least 3 letters') }}">
+                            <input type="search" wire:model.live.debounce.300ms="residentSearch" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950" placeholder="{{ __('Type at least 3 letters') }}">
                             @if ($occupantId)
                                 <button type="button" wire:click="clearResident" class="mt-1 text-xs text-blue-600">{{ __('Clear resident') }}</button>
                             @endif

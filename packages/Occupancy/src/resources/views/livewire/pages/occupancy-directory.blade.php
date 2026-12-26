@@ -27,7 +27,7 @@
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
                 <label class="block text-sm font-medium">
                     {{ __('Linked user') }}
-                    <input wire:model.live.debounce.300ms="userSearch" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" placeholder="{{ __('Type at least 3 letters') }}">
+                    <input type="search" wire:model.live.debounce.300ms="userSearch" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" placeholder="{{ __('Type at least 3 letters') }}">
                     @if ($resident_id)
                         <button type="button" wire:click="clearLinkedUser" class="mt-1 text-xs text-blue-600">{{ __('Clear linked user') }}</button>
                     @endif

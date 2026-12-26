@@ -5,7 +5,7 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        <form method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data" class="flex flex-col gap-6">
+        <form method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data" class="portal-registration flex flex-col gap-6">
             @csrf
 
             <flux:input
@@ -21,7 +21,8 @@
 
             <div class="block text-sm font-medium text-zinc-700 dark:text-zinc-200" data-property-search data-search-url="{{ route('register.properties.search') }}">
                 <label for="property_search">{{ __('Property') }}</label>
-                <input id="property_search" data-property-input value="{{ old('property_search') }}" autocomplete="off" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950" placeholder="{{ __('Type at least 3 letters or numbers') }}">
+                <input id="property_search" name="property_search" type="search" required data-property-input value="{{ old('property_search') }}" autocomplete="off" aria-describedby="property_hint" class="mt-1 w-full" placeholder="{{ __('Search for your property') }}">
+                <p id="property_hint" class="mt-1 text-xs">{{ __('Type at least 3 letters or numbers, then select your property from the list.') }}</p>
                 <input type="hidden" name="property_id" data-property-id value="{{ old('property_id') }}">
                 <div data-property-results class="mt-1 hidden max-h-44 overflow-auto rounded-md border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-950"></div>
                 <div data-property-empty class="mt-1 hidden rounded-md border border-zinc-200 px-3 py-2 text-sm text-zinc-500 dark:border-zinc-700">{{ __('No matching properties found.') }}</div>
@@ -57,7 +58,8 @@
 
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
                 {{ __('Resident relationship') }}
-                <input name="relationship" value="{{ old('relationship', 'Primary resident') }}" required class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">
+                <input name="relationship" value="{{ old('relationship', 'Primary resident') }}" required maxlength="120" class="mt-1 w-full" aria-describedby="relationship_hint">
+                <span id="relationship_hint" class="mt-1 block text-xs">{{ __('If you are not the primary resident, enter your relationship to them.') }}</span>
                 @error('relationship') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
             </label>
 
@@ -74,11 +76,12 @@
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
                 {{ __('Rates account or proof of takeover') }}
                 <input name="proof_document" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp" class="mt-1 block w-full text-sm">
+                <span class="mt-1 block text-xs">{{ __('Choose a PDF, JPG, PNG or WebP file up to 5 MB.') }}</span>
                 @error('proof_document') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
             </label>
 
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                {{ __('Resident details') }}
+                {{ __('Resident details (optional)') }}
                 <textarea name="application_notes" rows="4" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950" placeholder="{{ __('Add move-in date, previous owner/tenant, or other useful review notes') }}">{{ old('application_notes') }}</textarea>
                 @error('application_notes') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
             </label>
