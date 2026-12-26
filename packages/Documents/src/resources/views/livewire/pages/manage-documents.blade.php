@@ -100,9 +100,9 @@
                 </form>
             @endif
 
-            <div class="rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                <div class="grid gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-700 md:grid-cols-[minmax(0,1fr)_150px_150px_180px]">
-                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Search
+            <div class="@container rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="grid gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-700 @lg:grid-cols-3">
+                    <label class="col-span-full text-sm font-medium text-zinc-700 dark:text-zinc-200">Search
                         <input wire:model.live.debounce.300ms="search" type="search" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950" placeholder="Title, category, text, or document ID">
                     </label>
 

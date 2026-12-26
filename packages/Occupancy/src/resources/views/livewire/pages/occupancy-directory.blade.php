@@ -16,7 +16,7 @@
     @endif
 
     @canany(['occupancy.create', 'occupancy.update'])
-        <form wire:submit="save" class="space-y-4 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900">
+        <form wire:submit="save" class="@container space-y-5 rounded-lg border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-700 dark:bg-neutral-900">
             <div class="flex items-center justify-between gap-3">
                 <flux:heading size="lg">{{ $editingId ? __('Edit resident') : __('Add resident') }}</flux:heading>
                 @if ($editingId)
@@ -24,7 +24,7 @@
                 @endif
             </div>
 
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            <div class="grid gap-x-5 gap-y-4 @lg:grid-cols-2 @4xl:grid-cols-3">
                 <label class="block text-sm font-medium">
                     {{ __('Linked user') }}
                     <input type="search" wire:model.live.debounce.300ms="userSearch" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" placeholder="{{ __('Type at least 3 letters') }}">
@@ -53,45 +53,11 @@
                 </label>
 
                 <label class="block text-sm font-medium">
-                    {{ __('Property') }}
-                    @if ($canViewAllCommunityData)
-                        <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
-                            <option value="">{{ __('Select property') }}</option>
-                            @foreach ($properties as $property)
-                                <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
-                            @endforeach
-                        </select>
-                    @else
-                        <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 bg-neutral-100 dark:bg-neutral-900" required>
-                            @foreach ($properties as $property)
-                                <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
-                            @endforeach
-                        </select>
-                    @endif
-                    @error('property_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                    {{ __('ID number') }}
+                    <input wire:model="occupant_id_number" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                    @error('occupant_id_number') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
                 </label>
 
-                <label class="block text-sm font-medium">
-                    {{ __('Status') }}
-                    <select wire:model="status" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
-                        @foreach ($statuses as $value => $label)
-                            <option value="{{ $value }}">{{ __($label) }}</option>
-                        @endforeach
-                    </select>
-                    @error('status') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
-                </label>
-
-                <label class="block text-sm font-medium">
-                    {{ __('Start date') }}
-                    <input type="date" wire:model="start_date" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
-                    @error('start_date') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
-                </label>
-
-                <label class="block text-sm font-medium">
-                    {{ __('End date') }}
-                    <input type="date" wire:model="end_date" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
-                    @error('end_date') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
-                </label>
                 <label class="block text-sm font-medium">
                     {{ __('Email') }}
                     <input type="email" wire:model="occupant_email" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
@@ -111,19 +77,57 @@
                 </label>
             </div>
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <label class="block text-sm font-medium">
-                    {{ __('ID number') }}
-                    <input wire:model="occupant_id_number" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
-                    @error('occupant_id_number') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
-                </label>
+            <div class="border-t border-neutral-200 pt-5 dark:border-neutral-700">
+                <flux:heading>{{ __('Occupancy details') }}</flux:heading>
+                <div class="mt-4 grid gap-x-5 gap-y-4 @lg:grid-cols-2">
+                    <label class="block text-sm font-medium">
+                        {{ __('Property') }}
+                        @if ($canViewAllCommunityData)
+                            <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                                <option value="">{{ __('Select property') }}</option>
+                                @foreach ($properties as $property)
+                                    <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <select wire:model="property_id" class="mt-1 w-full rounded-md border-neutral-300 bg-neutral-100 dark:bg-neutral-900" required>
+                                @foreach ($properties as $property)
+                                    <option value="{{ $property->id }}">{{ $property->property_number }} - {{ $property->street }}</option>
+                                @endforeach
+                            </select>
+                        @endif
+                        @error('property_id') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                    </label>
 
-                <label class="block text-sm font-medium">
-                    {{ __('Notes') }}
-                    <input wire:model="occupant_notes" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
-                    @error('occupant_notes') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
-                </label>
+                    <label class="block text-sm font-medium">
+                        {{ __('Status') }}
+                        <select wire:model="status" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                            @foreach ($statuses as $value => $label)
+                                <option value="{{ $value }}">{{ __($label) }}</option>
+                            @endforeach
+                        </select>
+                        @error('status') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                    </label>
+
+                    <label class="block text-sm font-medium">
+                        {{ __('Start date') }}
+                        <input type="date" wire:model="start_date" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950" required>
+                        @error('start_date') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                    </label>
+
+                    <label class="block text-sm font-medium">
+                        {{ __('End date') }}
+                        <input type="date" wire:model="end_date" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950">
+                        @error('end_date') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                    </label>
+                </div>
             </div>
+
+            <label class="block text-sm font-medium">
+                {{ __('Notes') }}
+                <textarea rows="2" wire:model="occupant_notes" class="mt-1 w-full rounded-md border-neutral-300 dark:bg-neutral-950"></textarea>
+                @error('occupant_notes') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
 
             <button class="rounded-md bg-neutral-950 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-950">
                 {{ $editingId ? __('Update resident') : __('Create resident') }}
