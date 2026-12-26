@@ -4,6 +4,7 @@ use App\Mail\ResidentApplicationReviewed;
 use App\Models\ResidentApplication;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Features;
@@ -59,6 +60,31 @@ test('registration property search returns limited matches after enough input', 
     $this->getJson(route('register.properties.search', ['q' => '8 Crake']))
         ->assertOk()
         ->assertJsonPath('data.0.label', '8 Crake Street');
+});
+
+test('registration property search ignores case even when LIKE is case sensitive', function () {
+    Property::create([
+        'property_number' => '8',
+        'street' => 'Crake Street',
+        'status' => 'active',
+    ]);
+
+    $sqlite = DB::getDriverName() === 'sqlite';
+    if ($sqlite) {
+        DB::statement('PRAGMA case_sensitive_like = ON');
+    }
+
+    try {
+        foreach (['8 crake', '8 Cra', '8 CRAKE', '8 cRaKe'] as $search) {
+            $this->getJson(route('register.properties.search', ['q' => $search]))
+                ->assertOk()
+                ->assertJsonPath('data.0.label', '8 Crake Street');
+        }
+    } finally {
+        if ($sqlite) {
+            DB::statement('PRAGMA case_sensitive_like = OFF');
+        }
+    }
 });
 
 test('new users submit a resident application for review', function () {
