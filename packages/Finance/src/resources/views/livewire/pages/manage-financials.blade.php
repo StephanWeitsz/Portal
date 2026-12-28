@@ -202,7 +202,9 @@
             @empty
                 <p>No matching billing accounts.</p>
             @endforelse
-            {{ $accounts->links() }}
+            <div class="billing-account-pagination">
+                {{ $accounts->onEachSide(1)->links() }}
+            </div>
         </section>
     @endif
 

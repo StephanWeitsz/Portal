@@ -211,6 +211,22 @@
 /* Keep portal cards within the viewport while tables scroll inside their panels. */
 .portal-main .grid > * { min-width: 0; }
 .portal-main { overflow-wrap: anywhere; }
+
+/* Livewire's viewport breakpoint doesn't account for the portal sidebar. */
+.billing-account-pagination {
+    container-type: inline-size;
+    overflow-wrap: normal;
+}
+.billing-account-pagination nav > div:last-child {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    white-space: nowrap;
+}
+@container (max-width: 30rem) {
+    .billing-account-pagination nav > div:first-child { display: flex; }
+    .billing-account-pagination nav > div:last-child { display: none; }
+}
 .portal-main input:not([type="checkbox"]):not([type="radio"]),
 .portal-main select, .portal-main textarea { min-width: 0; max-width: 100%; }
 .portal-main .overflow-x-auto { max-width: 100%; }
