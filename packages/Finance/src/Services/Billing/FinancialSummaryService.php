@@ -13,7 +13,7 @@ class FinancialSummaryService
     {
     }
 
-    public function summary(?Carbon $periodStart = null, ?Carbon $periodEnd = null): array
+    public function summary(?Carbon $periodStart = null, ?Carbon $periodEnd = null, bool $includeAging = true): array
     {
         $periodStart ??= now()->startOfMonth();
         $periodEnd ??= now()->endOfMonth();
@@ -30,7 +30,7 @@ class FinancialSummaryService
             'charges_total' => round((float) $charges->sum('amount'), 2),
             'payments_total' => round((float) $payments->sum('amount'), 2),
             'outstanding_total' => round((float) BillingCharge::query()->where('balance', '>', 0)->sum('balance'), 2),
-            'aging' => $this->agingService->portfolioAging($periodEnd->copy()->startOfDay()),
+            'aging' => $includeAging ? $this->agingService->portfolioAging($periodEnd->copy()->startOfDay()) : [],
         ];
     }
 }

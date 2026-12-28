@@ -36,9 +36,9 @@ Do not use only the owner name for EFT imports. If a person owns more than one p
 
 1. Confirm billing accounts
 
-Open the Finance area and confirm that the active billing accounts exist for the properties that must be billed.
+Open **Financials → Billing accounts**. Search by property, account number or owner. Use **Edit** to change an account's monthly rate or active status. Only active accounts receive new monthly levies.
 
-If accounts need to be regenerated or synced, ask the system administrator to run the billing account sync before processing the month.
+When you create or activate a property in the portal, a missing account starts at R0. Enter the approved monthly rate and select **Sync Billing Accounts** to create missing accounts for active properties, refresh owner or household details and fill zero rates. Residents are optional. Leave the replacement checkbox clear to keep individual rates. Sync preserves inactive account status. Review the account status separately when a property leaves billing.
 
 2. Generate monthly levies
 
@@ -57,11 +57,9 @@ Due date
 Override amount, if required
 ```
 
-Click:
+Check the preview count and total before selecting **Generate levies**. A blank override uses individual rates and skips zero rates. An override applies to every eligible active account, including those with zero rates.
 
-```text
-Generate levies
-```
+After an interrupted run, select the same period and check the preview and recent charges. Accounts already charged for that cycle are skipped. A cycle with charges or invoices retains its original due date and override. An empty cycle accepts corrected terms.
 
 Check that the recent charges list shows the created levy charges.
 

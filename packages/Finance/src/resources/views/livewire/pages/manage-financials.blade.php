@@ -52,6 +52,7 @@
         <nav class="flex min-w-max gap-1">
             @foreach($canManageFinancials ? [
                 'levies' => 'Levies',
+                'accounts' => 'Billing accounts',
                 'ledger' => 'Ledger',
                 'eft' => 'EFT reconciliation',
                 'payments' => 'Payments',
@@ -152,17 +153,87 @@
         </div>
     @endif
 
-    @if($tab === 'levies')
+    @if($missingAccounts)
+        <div role="alert" class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            Active properties without billing accounts: {{ $missingAccounts }}. They will be skipped.
+            <button type="button" class="font-semibold underline" wire:click="$set('tab', 'accounts')">Review billing accounts</button>
+        </div>
+    @endif
+
+    @if($canManageFinancials && in_array($tab, ['accounts', 'levies']) && $errors->any())
+        <div role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+            @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+        </div>
+    @endif
+
+    @if($accounts)
+        <section class="space-y-5 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <h2 class="font-semibold">Sync billing accounts</h2>
+            <p class="text-sm">Create missing accounts for active properties, refresh owner and household details and fill in zero rates. Inactive accounts stay inactive. Existing charges stay unchanged.</p>
+            <form wire:submit="syncAccounts" wire:confirm="Sync accounts using the selected rate and replacement option?" class="flex flex-wrap items-end gap-4 text-sm">
+                <label>Monthly levy (R)
+                    <input required type="number" min="0.01" step="0.01" wire:model="syncAmount" class="mt-1 block w-full rounded-md border-zinc-300 dark:bg-zinc-950">
+                </label>
+                <label class="py-2"><input type="checkbox" wire:model="replaceRates"> Replace all existing rates for active properties</label>
+                <button class="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white dark:bg-white dark:text-zinc-900">Sync Billing Accounts</button>
+            </form>
+        </section>
+        <section class="space-y-4 rounded-lg border border-zinc-200 p-5 dark:border-zinc-700">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-semibold">Billing accounts ({{ $accounts->total() }})</h2>
+                <input type="search" aria-label="Find billing accounts" placeholder="Account, owner or property" wire:model.live.debounce.350ms="accountSearch" class="w-full rounded-md border-zinc-300 text-sm md:w-80 dark:bg-zinc-950">
+            </div>
+            @forelse($accounts as $account)
+                <div wire:key="billing-{{ $account->id }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3 text-sm dark:border-zinc-700">
+                    <div><strong>{{ $account->account_number }}</strong> · {{ $account->property_reference }}<p>{{ $account->owner_name }}</p></div>
+                    @if($editingAccount === $account->id)
+                        <form wire:submit="saveAccount" class="flex flex-wrap items-center gap-3">
+                            <label>Monthly R <input type="number" min="0" step="0.01" required wire:model="accountRate" class="w-32 rounded-md border-zinc-300 dark:bg-zinc-950"></label>
+                            <label><input type="checkbox" wire:model="accountActive"> Active</label>
+                            <button class="rounded-md bg-blue-700 px-3 py-2 text-white">Save</button>
+                            <button type="button" wire:click="cancelAccountEdit">Cancel</button>
+                        </form>
+                    @else
+                        <div>{{ ucfirst($account->status) }} · R {{ number_format($account->monthly_levy_amount, 2) }} / month
+                            <button class="ml-3 font-medium underline" wire:click="editAccount({{ $account->id }})">Edit</button>
+                        </div>
+                    @endif
+                </div>
+            @empty
+                <p>No matching billing accounts.</p>
+            @endforelse
+            {{ $accounts->links() }}
+        </section>
+    @endif
+
+    @if($canManageFinancials && $tab === 'levies')
         <div class="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
             <form wire:submit="runLevies" class="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Generate monthly levies</h2>
                 <div class="grid gap-4 md:grid-cols-2">
-                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Period start<input wire:model="levyPeriodStart" type="date" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
-                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Period end<input wire:model="levyPeriodEnd" type="date" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
-                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Due date<input wire:model="levyDueDate" type="date" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
-                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Override amount<input wire:model="levyAmount" type="number" step="0.01" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
+                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Period start<input wire:model.live.debounce.350ms="levyPeriodStart" type="date" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
+                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Period end<input wire:model.live.debounce.350ms="levyPeriodEnd" type="date" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
+                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Due date<input wire:model.live.debounce.350ms="levyDueDate" type="date" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
+                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-200">Override amount<input wire:model.live.debounce.350ms="levyAmount" type="number" step="0.01" class="mt-1 w-full rounded-md border-zinc-300 text-sm dark:border-zinc-700 dark:bg-zinc-950"></label>
                 </div>
-                <button type="submit" class="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">Generate levies</button>
+                <div class="space-y-2 rounded-lg bg-blue-50 p-4 text-sm text-blue-950 dark:bg-blue-950 dark:text-blue-100" aria-live="polite">
+                    <h3 class="font-semibold">Levy preview</h3>
+                    @if($preview)
+                        <p class="text-base font-semibold">{{ $preview['count'] }} new levies · R {{ number_format($preview['total'], 2) }}</p>
+                        @if($preview['fixed'])
+                            <p>This period already has charges or invoices. Its original due date ({{ $preview['due'] }}) and {{ $preview['override'] ? 'override of R '.number_format($preview['override'], 2) : 'individual account rates' }} apply. Changes above are ignored for these two fields.</p>
+                        @else
+                            <p>Leave the override blank to use account rates. An override applies to every active account, including zero rates.</p>
+                        @endif
+                        @if(!$preview['active']) <p>No active billing accounts. Sync or activate accounts first.</p> @endif
+                        @if($preview['billed']) <p>Already billed for this period: {{ $preview['billed'] }}. Duplicate charges will be skipped.</p> @endif
+                        @if($preview['missing']) <p>Skipped without a positive monthly rate: {{ $preview['missing'] }}. Set rates in Billing accounts.</p> @endif
+                        <button type="button" class="underline" wire:click="$set('tab', 'accounts')">Manage billing accounts</button>
+                    @else
+                        <p>Check the billing period and optional override amount.</p>
+                    @endif
+                </div>
+                <button type="submit" wire:confirm="Generate charges and invoices for this period?" class="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">Generate levies</button>
             </form>
 
             <div class="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">

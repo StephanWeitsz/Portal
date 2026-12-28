@@ -2,6 +2,8 @@
 
 namespace Packages\Finance\Providers;
 
+use Packages\Properties\Models\Property;
+use Packages\Finance\Services\Billing\BillingAccountSync;
 use Packages\Core\Support\AbstractModuleServiceProvider;
 use Packages\Finance\Console\Commands\BillingApplyInterestCommand;
 use Packages\Finance\Console\Commands\BillingApplyPenaltiesCommand;
@@ -31,6 +33,8 @@ class FinanceServiceProvider extends AbstractModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        Property::saved(fn (Property $property) => app(BillingAccountSync::class)->onActivation($property));
 
         if ($this->app->runningInConsole()) {
             $this->commands([

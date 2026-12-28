@@ -3,6 +3,9 @@
 namespace Packages\Finance\Livewire\Pages;
 
 use Packages\Finance\Models\BillingAccount;
+use Packages\Finance\Services\Billing\BillingAccountSync;
+use Packages\Finance\Services\Billing\BillingCycleService;
+use Livewire\WithPagination;
 use Packages\Finance\Models\BillingCharge;
 use Packages\Finance\Models\BillingPayment;
 use Packages\Finance\Models\BillingStatement;
@@ -33,7 +36,82 @@ use Packages\Vehicles\States\Collected;
 #[Title('Financials')]
 class ManageFinancials extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads, WithPagination;
+
+    public string $syncAmount = '';
+    public bool $replaceRates = false;
+    public string $accountSearch = '';
+    #[\Livewire\Attributes\Locked]
+    public ?int $editingAccount = null;
+    public string $accountRate = '';
+    public bool $accountActive = true;
+
+    private const RATE = ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'];
+
+    public function updatedAccountSearch(): void
+    {
+        $this->resetPage('accountsPage');
+    }
+
+    public function syncAccounts(BillingAccountSync $sync): void
+    {
+        $this->ensureCanManageFinancials();
+        $this->validate(['syncAmount' => self::RATE]);
+
+        try {
+            $result = $sync->sync((float) $this->syncAmount, $this->replaceRates);
+        } catch (\Throwable $error) {
+            report($error);
+            $this->addError('syncAmount', 'Account sync failed. No changes saved. Check the application log.');
+
+            return;
+        }
+
+        $this->reset('replaceRates', 'editingAccount');
+        session()->flash('status', "Billing accounts synced. {$result['created']} created, {$result['updated']} updated, {$result['unchanged']} unchanged.");
+    }
+
+    public function editAccount(int $id): void
+    {
+        $this->ensureCanManageFinancials();
+        $account = BillingAccount::findOrFail($id);
+        $this->editingAccount = $id;
+        $this->accountRate = $account->monthly_levy_amount;
+        $this->accountActive = $account->status === 'active';
+    }
+
+    public function cancelAccountEdit(): void
+    {
+        $this->reset('editingAccount', 'accountRate', 'accountActive');
+        $this->resetValidation('accountRate');
+    }
+
+    public function saveAccount(): void
+    {
+        $this->ensureCanManageFinancials();
+        $this->validate(['accountRate' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99']]);
+        BillingAccount::findOrFail($this->editingAccount)->update([
+            'monthly_levy_amount' => $this->accountRate,
+            'status' => $this->accountActive ? 'active' : 'inactive',
+        ]);
+        $this->reset('editingAccount');
+        session()->flash('status', 'Billing account updated. Existing charges are unchanged.');
+    }
+
+    private function levyPreview(): ?array
+    {
+        if (! $this->canManageFinancials() || $this->tab !== 'levies'
+            || ! Carbon::hasFormat($this->levyPeriodStart, 'Y-m-d')
+            || ! Carbon::hasFormat($this->levyPeriodEnd, 'Y-m-d')
+            || $this->levyPeriodEnd < $this->levyPeriodStart
+            || ($this->levyAmount !== '' && ! validator(['amount' => $this->levyAmount], ['amount' => self::RATE])->passes())) {
+            return null;
+        }
+
+        return app(BillingCycleService::class)->preview(
+            $this->levyPeriodStart, $this->levyPeriodEnd, $this->levyAmount === '' ? null : (float) $this->levyAmount
+        );
+    }
 
     #[Url]
     public string $tab = 'ledger';
@@ -151,18 +229,31 @@ class ManageFinancials extends Component
             'levyPeriodStart' => ['required', 'date'],
             'levyPeriodEnd' => ['required', 'date', 'after_or_equal:levyPeriodStart'],
             'levyDueDate' => ['required', 'date', 'after_or_equal:levyPeriodStart'],
-            'levyAmount' => ['nullable', 'numeric', 'min:0.01'],
+            'levyAmount' => ['nullable', ...array_slice(self::RATE, 1)],
         ]);
 
-        $result = $finance->runMonthlyLevies(new LevyRunData(
-            periodStart: $data['levyPeriodStart'],
-            periodEnd: $data['levyPeriodEnd'],
-            dueDate: $data['levyDueDate'],
-            defaultLevyAmount: $data['levyAmount'] === '' ? null : (float) $data['levyAmount'],
-        ));
+        try {
+            $result = $finance->runMonthlyLevies(new LevyRunData(
+                periodStart: $data['levyPeriodStart'],
+                periodEnd: $data['levyPeriodEnd'],
+                dueDate: $data['levyDueDate'],
+                defaultLevyAmount: $data['levyAmount'] === '' ? null : (float) $data['levyAmount'],
+            ));
+        } catch (\Throwable $error) {
+            report($error);
+            $this->addError('levyRun', 'Levy generation failed. Check recent charges and the application log before retrying.');
+
+            return;
+        }
 
         $this->summaryPeriodStart = $data['levyPeriodStart'];
         $this->summaryPeriodEnd = $data['levyPeriodEnd'];
+
+        if (! $result['charges'] && ! $result['invoices']) {
+            $this->addError('levyRun', 'No new charges or invoices. Review the levy preview below.');
+
+            return;
+        }
 
         session()->flash('status', "{$result['charges']} levy charges and {$result['invoices']} invoices generated.");
     }
@@ -281,6 +372,15 @@ class ManageFinancials extends Component
     public function render(FinanceServiceContract $finance): View
     {
         return view('finance::livewire.pages.manage-financials', [
+            'preview' => $this->levyPreview(),
+            'missingAccounts' => $this->canManageFinancials() ? Property::query()->where('status', 'active')
+                ->whereNotIn('id', BillingAccount::query()->whereNotNull('unit_id')->select('unit_id'))->count() : 0,
+            'accounts' => $this->canManageFinancials() && $this->tab === 'accounts'
+                ? BillingAccount::query()->when(trim($this->accountSearch) !== '', function ($query) {
+                    $term = '%'.trim($this->accountSearch).'%';
+                    $query->where('account_number', 'like', $term)->orWhere('owner_name', 'like', $term)
+                        ->orWhere('property_reference', 'like', $term);
+                })->orderBy('account_number')->paginate(15, ['*'], 'accountsPage') : null,
             'summary' => $finance->summary($this->summaryPeriodStart, $this->summaryPeriodEnd),
             'canManageFinancials' => $this->canManageFinancials(),
             'paymentMethodOptions' => $this->paymentMethodOptions(),
@@ -294,8 +394,8 @@ class ManageFinancials extends Component
             'payments' => $this->recentPayments(),
             'recurringPayments' => RecurringPayment::query()->with(['user', 'paymentMethod'])->latest()->limit(15)->get(),
             'imports' => PaymentImport::query()->latest()->limit(15)->get(),
-            'paymentStatusReport' => $this->paymentStatusReport(),
-            'nonPayingVehicleTags' => $this->nonPayingVehicleTags(),
+            'paymentStatusReport' => $this->tab === 'reports' ? $this->paymentStatusReport() : collect(),
+            'nonPayingVehicleTags' => $this->tab === 'reports' ? $this->nonPayingVehicleTags() : collect(),
         ]);
     }
 

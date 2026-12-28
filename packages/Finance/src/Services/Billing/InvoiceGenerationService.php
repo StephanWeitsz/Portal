@@ -16,21 +16,12 @@ class InvoiceGenerationService
         $created = 0;
 
         BillingAccount::query()
-            ->whereHas('charges', fn ($query) => $query->where('billing_cycle_id', $cycle->id))
+            ->whereDoesntHave('invoices', fn ($query) => $query->where('billing_cycle_id', $cycle->id))
+            ->withWhereHas('charges', fn ($query) => $query->where('billing_cycle_id', $cycle->id)->where('status', 'open'))
             ->orderBy('id')
             ->chunkById(100, function ($accounts) use ($cycle, &$created) {
                 foreach ($accounts as $account) {
-                    if ($cycle !== null && $account->invoices()->where('billing_cycle_id', $cycle->id)->exists()) {
-                        continue;
-                    }
-
-                    $charges = $account->charges()->where('billing_cycle_id', $cycle->id)->where('status', 'open')->get();
-
-                    if ($charges->isEmpty()) {
-                        continue;
-                    }
-
-                    $this->createInvoice($account, $cycle, $charges);
+                    $this->createInvoice($account, $cycle, $account->charges, false);
                     $created++;
                 }
             });
@@ -38,9 +29,9 @@ class InvoiceGenerationService
         return $created;
     }
 
-    public function createInvoice(BillingAccount $account, ?BillingCycle $cycle, Collection $charges): BillingInvoice
+    public function createInvoice(BillingAccount $account, ?BillingCycle $cycle, Collection $charges, bool $loadRelations = true): BillingInvoice
     {
-        return DB::transaction(function () use ($account, $cycle, $charges) {
+        return DB::transaction(function () use ($account, $cycle, $charges, $loadRelations) {
             $total = round((float) $charges->sum('amount'), 2);
             $dueDate = $cycle?->due_date ? Carbon::parse($cycle->due_date) : Carbon::parse($charges->max('due_date') ?: now());
 
@@ -67,14 +58,16 @@ class InvoiceGenerationService
                 ]);
             }
 
-            return $invoice->load('lines', 'account', 'cycle');
+            return $loadRelations ? $invoice->load('lines', 'account', 'cycle') : $invoice;
         });
     }
 
     private function nextInvoiceNumber(): string
     {
         $prefix = 'INV-'.now()->format('Ym').'-';
-        $next = BillingInvoice::query()->where('invoice_number', 'like', $prefix.'%')->lockForUpdate()->count() + 1;
+        $last = BillingInvoice::query()->where('invoice_number', 'like', $prefix.'%')
+            ->orderByDesc('invoice_number')->lockForUpdate()->value('invoice_number');
+        $next = $last ? (int) substr($last, strlen($prefix)) + 1 : 1;
 
         return $prefix.str_pad((string) $next, 5, '0', STR_PAD_LEFT);
     }

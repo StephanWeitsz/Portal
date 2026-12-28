@@ -11,6 +11,36 @@ use Illuminate\Support\Facades\DB;
 
 class BillingCycleService
 {
+    public function preview(string $start, string $end, ?float $override): array
+    {
+        $cycle = BillingCycle::query()->where('type', 'monthly')
+            ->whereDate('period_start', Carbon::parse($start)->startOfMonth())
+            ->whereDate('period_end', $end)->first();
+        $fixed = $cycle && ($cycle->charges()->exists() || $cycle->invoices()->exists());
+        if ($fixed) {
+            $override = $cycle->levy_amount;
+        }
+
+        $accounts = BillingAccount::query()->active();
+        $active = $accounts->count();
+        if ($cycle) {
+            $accounts->whereDoesntHave('charges', fn ($q) => $q
+                ->where('billing_cycle_id', $cycle->id)->where('type', 'levy'));
+        }
+        $remaining = $accounts->count();
+        if (! $override) {
+            $accounts->where('monthly_levy_amount', '>', 0);
+        }
+        $count = $accounts->count();
+        $total = $override ? $count * $override : $accounts->sum('monthly_levy_amount');
+
+        return [
+            'count' => $count, 'total' => $total, 'active' => $active,
+            'billed' => $active - $remaining, 'missing' => $remaining - $count,
+            'fixed' => $fixed, 'override' => $override, 'due' => $cycle?->due_date->toDateString(),
+        ];
+    }
+
     public function createMonthlyCycle(CarbonInterface|string $periodStart, ?CarbonInterface $periodEnd = null, ?CarbonInterface $dueDate = null, ?float $defaultLevyAmount = null, array $metadata = []): BillingCycle
     {
         $start = Carbon::parse($periodStart)->startOfMonth();
@@ -21,9 +51,14 @@ class BillingCycleService
             ->where('type', 'monthly')
             ->whereDate('period_start', $start->toDateString())
             ->whereDate('period_end', $end->toDateString())
+            ->lockForUpdate()
             ->first();
 
         if ($cycle !== null) {
+            if (! $cycle->charges()->exists() && ! $cycle->invoices()->exists()) {
+                $cycle->update(['due_date' => $due->toDateString(), 'levy_amount' => $defaultLevyAmount]);
+            }
+
             return $cycle;
         }
 
@@ -44,21 +79,13 @@ class BillingCycleService
             $cycle->update(['status' => 'running']);
             $created = 0;
 
-            BillingAccount::query()->active()->orderBy('id')->chunkById(100, function ($accounts) use ($cycle, &$created) {
+            BillingAccount::query()->active()
+                ->whereDoesntHave('charges', fn ($q) => $q->where('billing_cycle_id', $cycle->id)->where('type', 'levy'))
+                ->orderBy('id')->chunkById(100, function ($accounts) use ($cycle, &$created) {
                 foreach ($accounts as $account) {
                     $amount = (float) ($cycle->levy_amount ?: $account->monthly_levy_amount);
 
                     if ($amount <= 0) {
-                        continue;
-                    }
-
-                    $exists = BillingCharge::query()
-                        ->where('billing_account_id', $account->id)
-                        ->where('billing_cycle_id', $cycle->id)
-                        ->where('type', 'levy')
-                        ->exists();
-
-                    if ($exists) {
                         continue;
                     }
 

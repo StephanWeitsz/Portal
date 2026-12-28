@@ -59,6 +59,7 @@ class FinanceService extends BaseService implements FinanceServiceContract
         $summary = $this->financialSummary->summary(
             $periodStart === null ? null : Carbon::parse($periodStart),
             $periodEnd === null ? null : Carbon::parse($periodEnd),
+            includeAging: false,
         );
 
         return new FinanceData(
