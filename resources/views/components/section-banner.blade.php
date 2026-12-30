@@ -4,7 +4,7 @@
 $heading = filled($title) ? $title : ($dashboard ? __('Dashboard') : __('Community portal'));
 $section = match (true) {
 $dashboard => ['dashboard', null, null],
-request()->routeIs('vehicles.*', 'admin.vehicles.*') => ['vehicles', 'truck', __('Manage vehicle tags and estate access.')],
+request()->routeIs('vehicles.*', 'admin.vehicles.*') => ['vehicles', 'truck', __('Manage vehicle tags and enclosure access.')],
 request()->routeIs('admin.resident-applications.*') => ['applications', 'clipboard-document-check', __('Welcome new residents to the village.')],
 request()->routeIs('occupancy.*', 'admin.occupancy.*') => ['residents', 'users', __('Keep your community connected and resident details up to date.')],
 request()->routeIs('properties.*', 'admin.properties.*') => ['properties', 'home-modern', __('Explore and manage the homes in your village.')],

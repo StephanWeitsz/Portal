@@ -30,7 +30,7 @@ class CreateNewUser implements CreatesNewUsers
             'phone' => ['nullable', 'string', 'max:80'],
             'id_number' => ['nullable', 'string', 'max:120'],
             'relationship' => ['required', 'string', 'max:120'],
-            'occupancy_type' => ['required', 'string', Rule::in(['owner', 'tenant', 'resident'])],
+            'occupancy_type' => ['required', 'string', Rule::in(array_keys(ResidentApplication::registrationOccupancyTypes()))],
             'application_notes' => ['nullable', 'string', 'max:2000'],
             'proof_document' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
         ])->validate();

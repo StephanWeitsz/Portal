@@ -19,7 +19,9 @@ beforeEach(function () {
 test('registration screen can be rendered', function () {
     $response = $this->get(route('register'));
 
-    $response->assertOk();
+    $response->assertOk()
+        ->assertSeeInOrder(['Select occupancy type', 'value="owner"', 'value="tenant"'], false)
+        ->assertDontSee('value="resident"', false);
 });
 
 
@@ -87,7 +89,12 @@ test('registration property search ignores case even when LIKE is case sensitive
     }
 });
 
-test('new users submit a resident application for review', function () {
+test('registration requires an owner or tenant selection', function ($type) {
+    $this->post(route('register.store'), ['occupancy_type' => $type])
+        ->assertSessionHasErrors('occupancy_type');
+})->with(['resident', '']);
+
+test('new users submit a registration for verification', function (string $type) {
     Storage::fake('public');
 
     $property = Property::create([
@@ -102,7 +109,7 @@ test('new users submit a resident application for review', function () {
         'property_id' => $property->id,
         'phone' => '0820000000',
         'relationship' => 'Primary resident',
-        'occupancy_type' => 'owner',
+        'occupancy_type' => $type,
         'proof_document' => UploadedFile::fake()->create('rates.pdf', 100, 'application/pdf'),
         'password' => 'password',
         'password_confirmation' => 'password',
@@ -117,10 +124,11 @@ test('new users submit a resident application for review', function () {
         'applicant_email' => 'test@example.com',
         'property_id' => $property->id,
         'status' => 'pending',
+        'occupancy_type' => $type,
     ]);
-});
+})->with(['owner', 'tenant']);
 
-test('pending resident applicants cannot log in before approval', function () {
+test('pending residents cannot log in before verification', function () {
     User::factory()->create([
         'email' => 'pending@example.com',
         'password' => 'password',
@@ -132,7 +140,7 @@ test('pending resident applicants cannot log in before approval', function () {
         'password' => 'password',
     ]);
 
-    $response->assertSessionHasErrors('email');
+    $response->assertSessionHasErrors(['email' => 'Your registration is awaiting verification.']);
     $this->assertGuest();
 });
 
@@ -176,5 +184,6 @@ test('admin can approve resident applications and activate portal access', funct
         ->and($user->fresh()->hasRole('resident'))->toBeTrue()
         ->and(Occupancy::query()->where('resident_id', $user->id)->where('property_id', $property->id)->exists())->toBeTrue();
 
-    Mail::assertSent(ResidentApplicationReviewed::class);
+    expect($application->fresh()->statusLabel())->toBe('Verified');
+    Mail::assertSent(ResidentApplicationReviewed::class, fn ($mail) => $mail->envelope()->subject === 'Resident portal registration verified');
 });

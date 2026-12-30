@@ -21,7 +21,7 @@
                             Welcome to the <br> <span class="text-blue-400"> Riebeeck Village HOA </span>
                         </h1>
                         <p class="text-lg sm:text-xl text-gray-200 leading-relaxed mb-10">
-                            Access notices, estate documents, resident services, visitor management, and community updates from one secure portal.</p>
+                            Access notices, enclosure documents, resident services, visitor management, and community updates from one secure portal.</p>
                         <div class="flex flex-col sm:flex-row sm:flex-wrap gap-4">
                             <a href="#features" class="text-center bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-2xl font-semibold transition shadow-2xl" >
                                 Explore Portal 
@@ -53,7 +53,7 @@
                             Community Notices
                         </h3>
                         <p class="text-gray-600 leading-relaxed">
-                            Stay updated with important announcements, maintenance schedules, and estate news.
+                            Stay updated with important announcements, maintenance schedules, and enclosure news.
                         </p>
                     </div>
                     
@@ -66,7 +66,7 @@
                             Documents
                         </h3>
                         <p class="text-gray-600 leading-relaxed">
-                            Membership Form, Access rules, meeting minutes, compliance forms, and estate documentation.
+                            Membership Form, Access rules, meeting minutes, compliance forms, and enclosure documentation.
                         </p>
                     </div>
                     
@@ -121,7 +121,7 @@
                         </div>
                     </div>
                     <div class="relative">
-                        <img src=" {{ asset('images/hoa/hoaview.png') }}" alt="Modern Estate" class="w-full h-auto rounded-3xl shadow-2xl">
+                        <img src=" {{ asset('images/hoa/hoaview.png') }}" alt="Riebeeck Village enclosure" class="w-full h-auto rounded-3xl shadow-2xl">
                     </div>
                 </div>
             </div>

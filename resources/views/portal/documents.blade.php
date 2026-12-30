@@ -18,7 +18,7 @@
                         </p>
                         </br>
                         <p class="max-w-3xl mx-auto text-lg text-gray-600 leading-8">
-                            <strong>Alternatively, you can signup on the portal to submit your application and register your detail online.</strong>
+                            <strong>You can also register online through the portal.</strong>
                         </p>
                     </section>
 
@@ -28,29 +28,29 @@
 
                             <div>
                                 <h2 class="text-3xl font-bold mb-5">
-                                    New Resident Applications
+                                    New Resident Registration
                                 </h2>
 
                                 <p class="text-gray-700 leading-8 mb-4">
-                                    All new residents, owners, and tenants are required to complete
-                                    the RVHOA application and registration process before occupying
+                                    New owners and tenants must complete
+                                    the RVHOA registration process before occupying
                                     or residing within the community.
                                 </p>
 
                                 <p class="text-gray-700 leading-8 mb-4">
-                                    The application helps the RVHOA managing agent maintain accurate resident records,
+                                    Registration helps the RVHOA managing agent maintain accurate resident records,
                                     improve communication, and support community security procedures.
                                 </p>
 
                                 <p class="text-gray-700 leading-8">
                                     Once completed, all forms and supporting documents must be submitted
-                                    directly to the managing agent for review and approval.
+                                    directly to the managing agent for verification.
                                 </p>
                             </div>
 
                             <div class="bg-white rounded-2xl p-4 sm:p-8 shadow-sm">
                                 <h3 class="text-xl font-semibold mb-4">
-                                    Application Process
+                                    Registration Process
                                 </h3>
 
                                 <ol class="space-y-4 text-gray-700 list-decimal pl-5">
@@ -58,7 +58,7 @@
                                     <li>Complete all required sections</li>
                                     <li>Attach supporting documentation</li>
                                     <li>Submit the completed application to the managing agent</li>
-                                    <li>Await confirmation and approval</li>
+                                    <li>Wait for confirmation that your details have been verified</li>
                                 </ol>
                             </div>
 
@@ -134,7 +134,7 @@
                                     </h3>
 
                                     <p class="text-gray-600 leading-7">
-                                        Overview of community rules, estate regulations,
+                                        Overview of community rules, enclosure regulations,
                                         and conduct guidelines applicable to all residents.
                                     </p>
                                 </div>
@@ -163,11 +163,11 @@
 
                             <p class="text-gray-700 leading-8 mb-4">
                                 Completed applications and supporting documents must be submitted
-                                directly to the managing agent at <strong>14 Platberg St</strong> for processing and approval.
+                                directly to the managing agent at <strong>14 Platberg St</strong> for verification.
                             </p>
 
                             <p class="text-gray-700 leading-8 mb-4">
-                                Incomplete applications may delay the approval process.
+                                Missing information or documents may delay verification.
                                 Please ensure that all required information and supporting
                                 documents are included before submission.
                             </p>

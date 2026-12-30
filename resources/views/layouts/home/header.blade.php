@@ -10,7 +10,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
 
                 <a href="{{ route('home') }}" class="flex min-w-0 flex-1 items-center gap-3 xl:flex-none">
-                    <img src="{{ asset('images/logo/logo.png') }}" alt="Modern Estate" class="h-10 w-auto shrink-0 rounded-3xl shadow-2xl">
+                    <img src="{{ asset('images/logo/logo.png') }}" alt="Riebeeck Village HOA" class="h-10 w-auto shrink-0 rounded-3xl shadow-2xl">
                     <span class="min-w-0 text-base sm:text-xl xl:text-2xl font-bold text-blue-400 tracking-wide">Riebeeck Village HOA</span>
                 </a>
                 <button id="public-menu-toggle" type="button" class="xl:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30 text-white focus-visible:outline-2 focus-visible:outline-white" aria-controls="public-menu" aria-expanded="false" aria-label="Open menu">

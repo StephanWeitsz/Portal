@@ -12,7 +12,7 @@ class PendingResidentApplicationRegisterResponse implements RegisterResponse
     public function toResponse($request): Response|JsonResponse
     {
         if ($request->wantsJson()) {
-            return new JsonResponse(['message' => __('Your resident application has been submitted for review.')], 201);
+            return new JsonResponse(['message' => __('Your registration has been submitted for verification.')], 201);
         }
 
         Auth::guard(config('fortify.guard'))->logout();
@@ -21,6 +21,6 @@ class PendingResidentApplicationRegisterResponse implements RegisterResponse
         $request->session()->regenerateToken();
 
         return redirect()->route('login')
-            ->with('status', __('Your resident application was submitted. You will receive an email once it has been reviewed.'));
+            ->with('status', __('Your registration has been submitted for verification. We will email you the outcome.'));
     }
 }

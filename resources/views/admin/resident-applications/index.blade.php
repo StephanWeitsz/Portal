@@ -1,10 +1,10 @@
-<x-layouts::app :title="__('Resident applications')">
-    @php($heading = __('Resident applications'))
-    @php($subheading = __('Review resident access requests before portal access is granted.'))
+<x-layouts::app :title="__('Resident registrations')">
+    @php($heading = __('Resident registrations'))
+    @php($subheading = __('Verify registration details before granting portal access.'))
     @include('admin.partials.header')
 
     <div class="mb-4 flex flex-wrap gap-2">
-        @foreach(['pending' => __('Pending'), 'approved' => __('Approved'), 'rejected' => __('Rejected'), 'all' => __('All')] as $value => $label)
+        @foreach(\App\Models\ResidentApplication::verificationStatuses() + ['all' => __('All')] as $value => $label)
             <a href="{{ route('admin.resident-applications.index', $value === 'all' ? [] : ['status' => $value]) }}" class="rounded-md px-3 py-2 text-sm font-medium {{ $status === $value || ($value === 'all' && ! in_array($status, ['pending', 'approved', 'rejected'], true)) ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800' }}">
                 {{ $label }}
             </a>
@@ -30,7 +30,7 @@
                             <div class="text-xs text-zinc-500">{{ $application->applicant_email }}</div>
                         </td>
                         <td class="p-3">{{ $application->property?->property_number }} {{ $application->property?->street }}</td>
-                        <td class="p-3">{{ str($application->status)->headline() }}</td>
+                        <td class="p-3">{{ $application->statusLabel() }}</td>
                         <td class="p-3">{{ $application->submitted_at?->format('Y-m-d H:i') ?? '-' }}</td>
                         <td class="p-3 text-right">
                             <a class="text-blue-600" href="{{ route('admin.resident-applications.show', $application) }}">{{ __('Review') }}</a>
@@ -38,7 +38,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="p-6 text-center text-zinc-500">{{ __('No resident applications found.') }}</td>
+                        <td colspan="5" class="p-6 text-center text-zinc-500">{{ __('No resident registrations found.') }}</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -1,15 +1,15 @@
-<x-layouts::app :title="__('Review resident application')">
-    @php($heading = __('Review resident application'))
+<x-layouts::app :title="__('Review resident registration')">
+    @php($heading = __('Review resident registration'))
     @php($subheading = $application->applicant_name.' - '.$application->applicant_email)
     @include('admin.partials.header')
 
     <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <section class="space-y-4">
             <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
-                <h2 class="mb-3 text-lg font-semibold">{{ __('Application details') }}</h2>
+                <h2 class="mb-3 text-lg font-semibold">{{ __('Registration details') }}</h2>
                 <dl class="grid gap-3 text-sm md:grid-cols-2">
                     <div><dt class="text-zinc-500">{{ __('Property') }}</dt><dd class="font-medium">{{ $application->property?->property_number }} {{ $application->property?->street }}</dd></div>
-                    <div><dt class="text-zinc-500">{{ __('Status') }}</dt><dd class="font-medium">{{ str($application->status)->headline() }}</dd></div>
+                    <div><dt class="text-zinc-500">{{ __('Status') }}</dt><dd class="font-medium">{{ $application->statusLabel() }}</dd></div>
                     <div><dt class="text-zinc-500">{{ __('Phone') }}</dt><dd class="font-medium">{{ $application->phone ?: '-' }}</dd></div>
                     <div><dt class="text-zinc-500">{{ __('ID/passport') }}</dt><dd class="font-medium">{{ $application->id_number ?: '-' }}</dd></div>
                     <div><dt class="text-zinc-500">{{ __('Relationship') }}</dt><dd class="font-medium">{{ $application->relationship }}</dd></div>
@@ -40,18 +40,18 @@
             @if($application->status === 'pending')
                 <form method="POST" action="{{ route('admin.resident-applications.approve', $application) }}" class="space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
                     @csrf
-                    <label class="block text-sm font-medium">{{ __('Approval notes') }}
+                    <label class="block text-sm font-medium">{{ __('Verification notes') }}
                         <textarea name="review_notes" rows="4" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">{{ old('review_notes') }}</textarea>
                     </label>
-                    <button class="w-full rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600">{{ __('Approve resident') }}</button>
+                    <button class="w-full rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600">{{ __('Verify registration') }}</button>
                 </form>
 
                 <form method="POST" action="{{ route('admin.resident-applications.reject', $application) }}" class="space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
                     @csrf
-                    <label class="block text-sm font-medium">{{ __('Rejection reason') }}
+                    <label class="block text-sm font-medium">{{ __('Reason verification failed') }}
                         <textarea name="review_notes" rows="4" required class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">{{ old('review_notes') }}</textarea>
                     </label>
-                    <button class="w-full rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">{{ __('Reject application') }}</button>
+                    <button class="w-full rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">{{ __('Mark as unable to verify') }}</button>
                 </form>
             @else
                 <div class="rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-700">

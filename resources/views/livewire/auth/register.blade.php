@@ -1,6 +1,6 @@
 <x-layouts::auth :title="__('Register')">
     <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Resident application')" :description="__('Choose your property and submit your details for review')" />
+        <x-auth-header :title="__('Resident registration')" :description="__('Choose your property and submit your details for verification')" />
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
@@ -66,23 +66,24 @@
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
                 {{ __('Occupancy type') }}
                 <select name="occupancy_type" required class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">
-                    @foreach(['owner' => __('Owner'), 'tenant' => __('Tenant'), 'resident' => __('Resident')] as $value => $label)
-                        <option value="{{ $value }}" @selected(old('occupancy_type', 'resident') === $value)>{{ $label }}</option>
+                    <option value="">{{ __('Select occupancy type') }}</option>
+                    @foreach(\App\Models\ResidentApplication::registrationOccupancyTypes() as $value => $label)
+                        <option value="{{ $value }}" @selected(old('occupancy_type') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
                 @error('occupancy_type') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
             </label>
 
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                {{ __('Rates account or proof of takeover') }}
+                {{ __('Proof of ownership or tenancy') }}
                 <input name="proof_document" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp" class="mt-1 block w-full text-sm">
-                <span class="mt-1 block text-xs">{{ __('Choose a PDF, JPG, PNG or WebP file up to 5 MB.') }}</span>
+                <span class="mt-1 block text-xs">{{ __('For example, a rates account, proof of takeover or a lease agreement. Choose a PDF, JPG, PNG or WebP file up to 5 MB.') }}</span>
                 @error('proof_document') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
             </label>
 
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
                 {{ __('Resident details (optional)') }}
-                <textarea name="application_notes" rows="4" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950" placeholder="{{ __('Add move-in date, previous owner/tenant, or other useful review notes') }}">{{ old('application_notes') }}</textarea>
+                <textarea name="application_notes" rows="4" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950" placeholder="{{ __('Add move-in date, previous owner/tenant, or other relevant details') }}">{{ old('application_notes') }}</textarea>
                 @error('application_notes') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
             </label>
 
@@ -110,7 +111,7 @@
 
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
-                    {{ __('Submit for review') }}
+                    {{ __('Submit for verification') }}
                 </flux:button>
             </div>
         </form>

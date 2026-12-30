@@ -175,7 +175,7 @@
 
                                 <p class="text-gray-700 leading-7">
                                     Focuses on the upkeep of common areas, infrastructure,
-                                    landscaping, facilities, and maintenance planning throughout the estate.
+                                    landscaping, facilities, and maintenance planning throughout the enclosure.
                                 </p>
                             </div>
 

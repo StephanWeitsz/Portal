@@ -32,6 +32,25 @@ class ResidentApplication extends Model
 {
     use HasFactory;
 
+    public static function registrationOccupancyTypes(): array
+    {
+        return ['owner' => __('Owner'), 'tenant' => __('Tenant')];
+    }
+
+    public static function verificationStatuses(): array
+    {
+        return [
+            'pending' => __('Awaiting verification'),
+            'approved' => __('Verified'),
+            'rejected' => __('Unable to verify'),
+        ];
+    }
+
+    public function statusLabel(): string
+    {
+        return self::verificationStatuses()[$this->status] ?? str($this->status)->headline()->toString();
+    }
+
     protected function casts(): array
     {
         return [

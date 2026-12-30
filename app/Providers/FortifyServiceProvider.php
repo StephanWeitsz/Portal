@@ -73,7 +73,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if (! $user->canAccessPortal()) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => __('Your resident application is still awaiting approval.'),
+                    Fortify::username() => __('Your registration is awaiting verification.'),
                 ]);
             }
 

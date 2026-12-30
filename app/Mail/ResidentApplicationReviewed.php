@@ -22,8 +22,8 @@ class ResidentApplicationReviewed extends Mailable
     {
         return new Envelope(
             subject: $this->approved
-                ? 'Resident portal application approved'
-                : 'Resident portal application reviewed',
+                ? 'Resident portal registration verified'
+                : 'Unable to verify your portal registration',
         );
     }
 

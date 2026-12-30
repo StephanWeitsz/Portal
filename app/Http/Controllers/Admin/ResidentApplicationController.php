@@ -112,7 +112,7 @@ class ResidentApplicationController extends Controller
         Mail::to($residentApplication->applicant_email)->send(new ResidentApplicationReviewed($residentApplication->fresh(['property']), true));
 
         return redirect()->route('admin.resident-applications.show', $residentApplication)
-            ->with('status', 'Resident application approved.');
+            ->with('status', 'Resident registration verified.');
     }
 
     public function reject(Request $request, ResidentApplication $residentApplication): RedirectResponse
@@ -133,6 +133,6 @@ class ResidentApplicationController extends Controller
         Mail::to($residentApplication->applicant_email)->send(new ResidentApplicationReviewed($residentApplication->fresh(['property']), false));
 
         return redirect()->route('admin.resident-applications.show', $residentApplication)
-            ->with('status', 'Resident application rejected.');
+            ->with('status', 'Registration marked as unable to verify.');
     }
 }
