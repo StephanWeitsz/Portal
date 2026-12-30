@@ -88,30 +88,67 @@ class HouseholdController extends Controller
 
     public function classify(Request $request, int $occupancy)
     {
-        $role = $request->validate(['role' => 'required|in:resident_owner,primary_tenant,owner_member,tenant_member', 'verified' => 'accepted'])['role'];
+        $redirect = redirect()->route('admin.occupancy.index')->withFragment("resident-$occupancy")
+            ->with('reviewSearch', $request->string('recordSearch')->toString());
+
+        try {
+            $role = $request->validate([
+                'role' => 'required|in:resident_owner,primary_tenant,owner_member,tenant_member',
+                'verified' => 'accepted',
+            ], ['verified.accepted' => 'Tick the verification box before confirming the role.'])['role'];
+            $this->assignHouseholdRole($occupancy, $role);
+        } catch (ValidationException $error) {
+            // The Livewire directory resets its form error bag when it mounts.
+            return $redirect->with('roleReview', [
+                'occupancy' => $occupancy,
+                'role' => $request->input('role'),
+                'messages' => $error->validator->errors()->all(),
+            ]);
+        }
+
+        return $redirect->with('status', 'Household role verified.')->with('verifiedOccupancy', $occupancy);
+    }
+
+    private function assignHouseholdRole(int $occupancy, string $role): void
+    {
         DB::transaction(function () use ($occupancy, $role) {
-            $record = Occupancy::whereNull('end_date')->whereNull('household_role')->lockForUpdate()->findOrFail($occupancy);
+            $record = Occupancy::lockForUpdate()->findOrFail($occupancy);
+            if ($record->end_date || $record->household_role) {
+                throw ValidationException::withMessages(['role' => 'This record has already been verified or ended. Check the current status.']);
+            }
             $property = $record->property()->lockForUpdate()->firstOrFail();
             $household = Household::where('property_id', $property->id)->whereKey($record->occupant?->household_id)->first();
             $user = $record->resident ?? $record->occupant?->user;
-            if (! $household || ! $record->occupant || ($record->occupant->user_id && $record->occupant->user_id !== $user?->id)
-                || $record->occupant->occupancies()->whereNull('end_date')->count() > 1) {
-                throw ValidationException::withMessages(['role' => 'Check the household and linked resident account first.']);
+            if (! $record->occupant) {
+                throw ValidationException::withMessages(['role' => 'This record has no linked occupant. Edit the resident details first.']);
+            }
+            if (! $household) {
+                throw ValidationException::withMessages(['role' => 'The resident is not linked to a household at this property. Check the property and household links.']);
+            }
+            if ($record->occupant->user_id && $record->occupant->user_id !== $user?->id) {
+                throw ValidationException::withMessages(['role' => 'The resident and occupant link to different or unavailable portal accounts. Check both account links.']);
+            }
+            if ($record->occupant->occupancies()->whereNull('end_date')->count() > 1) {
+                throw ValidationException::withMessages(['role' => 'This occupant has multiple active residence records. Review the duplicate or previous occupancy first.']);
             }
             $active = Occupancy::where('property_id', $property->id)->whereNull('end_date')->whereNotNull('household_role');
             $tenant = (clone $active)->where('household_role', 'primary_tenant')->first();
             $owner = (clone $active)->where('household_role', 'resident_owner')->first();
-            $valid = match ($role) {
-                'resident_owner' => ! $tenant && $user && Access::owners($property->id)->where('owner_id', $user->id)->exists(),
-                'primary_tenant' => ! $active->exists(),
-                'owner_member' => $owner && $owner->household_id === $household->id,
-                'tenant_member' => $tenant && $tenant->household_id === $household->id,
+            $manager = in_array($role, ['primary_tenant', 'resident_owner'], true);
+            $problem = match (true) {
+                $manager && ! $user => 'Link this resident to a portal account before assigning a household manager.',
+                $manager && ! $user->canAccessPortal() => 'The linked portal account does not have active access. Check its registration status.',
+                $user && (clone $active)->where('resident_id', $user->id)->exists() => 'This account already has a verified role at this property. Check the other resident record.',
+                $role === 'resident_owner' && $tenant => 'This property has an active primary tenant. Review the tenancy before confirming a resident owner.',
+                $role === 'resident_owner' && ! Access::owners($property->id)->where('owner_id', $user->id)->exists() => 'No current ownership record links this account to this property. Check the owner, property and dates in Ownerships. The Owner label alone does not verify ownership.',
+                $role === 'primary_tenant' && $active->exists() => 'This property already has a verified household. Review the existing residents before confirming a primary tenant.',
+                $role === 'owner_member' && $owner?->household_id !== $household->id => 'Verify a resident owner in this household before adding an owner household member.',
+                $role === 'tenant_member' && $tenant?->household_id !== $household->id => 'Verify a primary tenant in this household before adding a tenant household member.',
+                $household->primary_contact_id && ! $owner && ! $tenant && $household->primary_contact_id !== $user?->id => 'A different account is the primary contact. Check the primary contact in Households before confirming this role.',
+                default => null,
             };
-            $manager = in_array($role, ['primary_tenant', 'resident_owner']);
-            if (! $valid || ($manager && ! $user?->canAccessPortal())
-                || ($user && (clone $active)->where('resident_id', $user->id)->exists())
-                || ($household->primary_contact_id && ! $owner && ! $tenant && $household->primary_contact_id !== $user?->id)) {
-                throw ValidationException::withMessages(['role' => 'Check verified ownership, the primary contact and existing household managers. Verify the manager before household members.']);
+            if ($problem) {
+                throw ValidationException::withMessages(['role' => $problem]);
             }
             if ($manager && ! $household->primary_contact_id) {
                 $household->update(['primary_contact_id' => $user->id]);
@@ -124,8 +161,6 @@ class HouseholdController extends Controller
                 'status' => $role === 'resident_owner' ? 'owner' : ($role === 'owner_member' ? 'resident' : 'tenant'),
                 'tenancy_id' => $role === 'tenant_member' ? $tenant->id : null]);
         });
-
-        return back()->with('status', 'Household role verified.');
     }
 
     public function end(Request $request, int $tenant)

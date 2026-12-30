@@ -50,6 +50,7 @@ class OccupancyDirectory extends Component
     {
         $this->authorize('viewAny', Occupancy::class);
         $this->resetForm();
+        $this->recordSearch = session('reviewSearch', '');
     }
 
     public function updatedUserSearch(): void

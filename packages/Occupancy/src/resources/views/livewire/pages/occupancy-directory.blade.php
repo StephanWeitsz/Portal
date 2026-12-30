@@ -166,9 +166,10 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                @error('role')<tr><td colspan="6" role="alert" class="text-red-600">{{ $message }}</td></tr>@enderror
+                @php($review = session('roleReview'))
                 @forelse ($occupancies as $occupancy)
-                    <tr @class(['bg-blue-50/60 dark:bg-blue-950/20' => $linkedPropertyIds->contains($occupancy->property_id)])>
+                    @php($reviewFailed = ($review['occupancy'] ?? null) === $occupancy->id)
+                    <tr id="resident-{{ $occupancy->id }}" wire:key="resident-{{ $occupancy->id }}" @class(['scroll-mt-32', 'bg-blue-50/60 dark:bg-blue-950/20' => $linkedPropertyIds->contains($occupancy->property_id)])>
                         <td class="px-4 py-3 font-medium">
                             {{ $occupancy->property?->property_number }} {{ $occupancy->property?->street ? '- '.$occupancy->property->street : '' }}
                             @if ($linkedPropertyIds->contains($occupancy->property_id))
@@ -177,7 +178,18 @@
                         </td>
                         <td class="px-4 py-3">
                             <div>{{ $occupancy->occupant?->displayName() ?? $occupancy->resident?->name }}</div>
-                            @if ($occupancy->occupant?->user)
+                            @if(session('verifiedOccupancy') === $occupancy->id)
+                                <p role="status" class="text-emerald-700 dark:text-emerald-300">Household role verified.</p>
+                            @endif
+                            @if($reviewFailed)
+                                <div role="alert" class="mt-2 min-w-56 max-w-md rounded-lg border border-red-300 bg-red-50 p-3 text-red-900 dark:bg-red-950 dark:text-red-100">
+                                    <strong>Role not saved</strong>
+                                    @foreach($review['messages'] as $error)
+                                        <p>{{ $error }}</p>
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if ($occupancy->resident || $occupancy->occupant?->user)
                                 <div class="text-xs text-neutral-500">{{ __('Portal user') }}</div>
                             @else
                                 <div class="text-xs text-neutral-500">{{ __('No portal account') }}</div>
@@ -193,16 +205,17 @@
                                 @endif
                             @else
                             @if(!$occupancy->end_date && auth()->user()->hasAnyRole(['managing-agent', 'hoa-admin', 'super-admin']))
-                                <details class="mb-2 text-left">
+                                <details class="mb-2 text-left" @if($reviewFailed) open @endif>
                                     <summary class="cursor-pointer text-amber-700">Needs review</summary>
                                     <form method="POST" action="{{ route('admin.occupancy.classify', $occupancy->id) }}" class="space-y-2">
                                         @csrf
+                                        <input type="hidden" name="recordSearch" value="{{ $recordSearch }}">
                                         <select required name="role" class="rounded-md dark:bg-zinc-900">
                                             <option value="">Select verified role</option>
-                                            <option value="resident_owner">Resident owner</option>
-                                            <option value="primary_tenant">Primary tenant</option>
-                                            <option value="owner_member">Owner household member</option>
-                                            <option value="tenant_member">Tenant household member</option>
+                                            <option value="resident_owner" @selected($reviewFailed && $review['role'] === 'resident_owner')>Resident owner</option>
+                                            <option value="primary_tenant" @selected($reviewFailed && $review['role'] === 'primary_tenant')>Primary tenant</option>
+                                            <option value="owner_member" @selected($reviewFailed && $review['role'] === 'owner_member')>Owner household member</option>
+                                            <option value="tenant_member" @selected($reviewFailed && $review['role'] === 'tenant_member')>Tenant household member</option>
                                         </select>
                                         <label class="block"><input type="checkbox" name="verified" required> I verified this household role</label>
                                         <button class="text-blue-600">Confirm role</button>
