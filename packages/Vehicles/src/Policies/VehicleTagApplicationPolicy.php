@@ -19,7 +19,7 @@ class VehicleTagApplicationPolicy
     {
         return $user->canViewAllCommunityData()
             || $user->id === $application->resident_id
-            || $user->linkedPropertyIds()->contains($application->household?->property_id);
+            || $user->residentPropertyIds()->contains($application->household?->property_id);
     }
 
     public function create(User $user): bool

@@ -29,6 +29,14 @@ class HouseholdsService extends BaseService implements HouseholdsServiceContract
 
     public function update(Household $household, HouseholdsData $data): ServiceResult
     {
+        if ($household->hasManagedResidents()) {
+            if ($household->property_id != $data->property_id || $household->primary_contact_id != $data->primary_contact_id) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['property_id' => 'Manage verified residents through Residents.']);
+            }
+            $household->update(['household_name' => $data->household_name, 'payment_status' => $data->payment_status]);
+
+            return $this->result($household, 'Household details updated. Manage household members through Residents.');
+        }
         $household->update($this->attributes($data));
         $this->syncOccupants($household, $data);
 

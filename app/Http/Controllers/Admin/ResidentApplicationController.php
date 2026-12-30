@@ -5,14 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\ResidentApplicationReviewed;
 use App\Models\ResidentApplication;
+use App\Services\HouseholdAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Packages\Households\Models\Household;
-use Packages\Occupancy\Models\Occupancy;
-use Packages\Occupancy\Models\Occupant;
 use Spatie\Permission\Models\Role;
 
 class ResidentApplicationController extends Controller
@@ -44,62 +43,22 @@ class ResidentApplicationController extends Controller
     public function approve(Request $request, ResidentApplication $residentApplication): RedirectResponse
     {
         $data = $request->validate([
+            'occupancy_type' => ['sometimes', Rule::in(['owner', 'tenant'])],
+            'owner_residence' => ['nullable', Rule::in(array_keys(ResidentApplication::RESIDENCE))],
+            'ownership_percentage' => ['nullable', 'numeric', 'decimal:0,2', 'min:0.01', 'max:100'],
             'review_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         DB::transaction(function () use ($residentApplication, $data): void {
-            $application = $residentApplication->load(['property', 'user']);
+            $application = ResidentApplication::where('status', 'pending')->lockForUpdate()->findOrFail($residentApplication->id);
+            HouseholdAccess::verify($application, $data);
             $user = $application->user;
-            $property = $application->property;
-
-            $household = Household::query()->firstOrCreate(
-                ['property_id' => $property->id],
-                [
-                    'household_name' => trim("{$property->property_number} {$property->street} Household"),
-                    'payment_status' => 'current',
-                    'primary_contact_id' => $user->id,
-                ],
-            );
-
-            $household->forceFill(['primary_contact_id' => $user->id])->save();
-            $household->users()->syncWithoutDetaching([
-                $user->id => ['relationship' => $application->relationship, 'is_primary' => true],
-            ]);
-
-            $occupant = Occupant::query()->updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'household_id' => $household->id,
-                    'name' => $application->applicant_name,
-                    'email' => $application->applicant_email,
-                    'phone' => $application->phone,
-                    'id_number' => $application->id_number,
-                    'relationship' => $application->relationship,
-                    'notes' => $application->application_notes,
-                ],
-            );
-
-            Occupancy::query()->updateOrCreate(
-                [
-                    'resident_id' => $user->id,
-                    'property_id' => $property->id,
-                    'end_date' => null,
-                ],
-                [
-                    'occupant_id' => $occupant->id,
-                    'start_date' => now()->toDateString(),
-                    'status' => $application->occupancy_type,
-                ],
-            );
-
             $user->forceFill([
                 'access_status' => 'approved',
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ])->save();
 
-            if (Role::query()->where('name', 'resident')->exists()) {
-                $user->assignRole('resident');
-            }
+            $user->assignRole(Role::findOrCreate('resident'));
 
             $application->forceFill([
                 'status' => 'approved',
@@ -121,15 +80,18 @@ class ResidentApplicationController extends Controller
             'review_notes' => ['required', 'string', 'max:2000'],
         ]);
 
-        $residentApplication->load('user')->forceFill([
-            'status' => 'rejected',
-            'review_notes' => $data['review_notes'],
-            'reviewed_by_id' => auth()->id(),
-            'reviewed_at' => now(),
-        ])->save();
+        DB::transaction(function () use ($residentApplication, $data) {
+            $residentApplication = ResidentApplication::where('status', 'pending')->lockForUpdate()->findOrFail($residentApplication->id);
+            $residentApplication->load('user')->forceFill([
+                'status' => 'rejected',
+                'review_notes' => $data['review_notes'],
+                'reviewed_by_id' => auth()->id(),
+                'reviewed_at' => now(),
+            ])->save();
 
-        $residentApplication->user?->forceFill(['access_status' => 'rejected'])->save();
+            $residentApplication->user?->forceFill(['access_status' => 'rejected'])->save();
 
+        });
         Mail::to($residentApplication->applicant_email)->send(new ResidentApplicationReviewed($residentApplication->fresh(['property']), false));
 
         return redirect()->route('admin.resident-applications.show', $residentApplication)

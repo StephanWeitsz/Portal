@@ -21,7 +21,9 @@ test('registration screen can be rendered', function () {
 
     $response->assertOk()
         ->assertSeeInOrder(['Select occupancy type', 'value="owner"', 'value="tenant"'], false)
-        ->assertDontSee('value="resident"', false);
+        ->assertDontSee('>Resident</option>', false)
+        ->assertSee('Do you currently live at this property?')
+        ->assertDontSee('name="relationship"', false);
 });
 
 
@@ -108,6 +110,7 @@ test('new users submit a registration for verification', function (string $type)
         'email' => 'test@example.com',
         'property_id' => $property->id,
         'phone' => '0820000000',
+        'owner_residence' => 'resident',
         'relationship' => 'Primary resident',
         'occupancy_type' => $type,
         'proof_document' => UploadedFile::fake()->create('rates.pdf', 100, 'application/pdf'),
@@ -169,6 +172,7 @@ test('admin can approve resident applications and activate portal access', funct
         'status' => 'pending',
         'applicant_name' => $user->name,
         'applicant_email' => $user->email,
+        'owner_residence' => 'resident',
         'relationship' => 'Primary resident',
         'occupancy_type' => 'owner',
         'submitted_at' => now(),

@@ -73,7 +73,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if (! $user->canAccessPortal()) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => __('Your registration is awaiting verification.'),
+                    Fortify::username() => $user->access_status === 'ended' ? __('Your household access has ended. Contact the managing agent.') : __('Your registration is awaiting verification.'),
                 ]);
             }
 

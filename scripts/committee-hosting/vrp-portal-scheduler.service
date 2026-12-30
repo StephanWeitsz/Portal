@@ -1,0 +1,15 @@
+[Unit]
+Description=VRP committee portal scheduled tasks
+After=vrp-portal.service
+
+[Service]
+WorkingDirectory=/home/stevewe/Projects/Portal
+EnvironmentFile=/home/stevewe/Projects/Portal/.local/committee.env
+ExecStart=/usr/bin/php artisan schedule:work
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

@@ -164,6 +164,15 @@ class User extends Authenticatable implements PasskeyUser
             ->values();
     }
 
+    public function residentPropertyIds(): Collection
+    {
+        $active = Occupancy::whereNotNull('household_role')->whereNull('end_date');
+        $managed = (clone $active)->pluck('property_id');
+
+        return $this->linkedPropertyIds()->diff($managed)
+            ->merge($active->where('resident_id', $this->id)->pluck('property_id'))->unique()->values();
+    }
+
     private function hasExistingPermission(string $permission): bool
     {
         $guard = $this->guard_name ?? config('auth.defaults.guard', 'web');

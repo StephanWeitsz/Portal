@@ -23,4 +23,14 @@
             </a>
         @endforeach
     </div>
+    <h2 class="mt-8 mb-3 text-lg font-semibold">Household overview</h2>
+    <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        @foreach($residencyStats as $label => $value)
+            <div class="rounded-lg border p-4">
+                <dt class="text-sm">{{ $label }}</dt>
+                <dd class="text-2xl font-semibold">{{ $value }}</dd>
+            </div>
+        @endforeach
+    </dl>
+    <p class="mt-3 text-sm">Review unclassified records in <a class="underline" href="{{ route('admin.occupancy.index') }}">Residents</a> before assigning household management.</p>
 </x-layouts::app>

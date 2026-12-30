@@ -24,11 +24,10 @@
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
 
-                    @can('occupancy.view')
-                        <flux:sidebar.item icon="users" :href="route('occupancy.index')" :current="request()->routeIs('occupancy.*')" wire:navigate>
-                            {{ __('Residents') }}
-                        </flux:sidebar.item>
-                    @endcan
+                    <flux:sidebar.item icon="users" :href="route('household.index')" :current="request()->routeIs('household.*')" wire:navigate>
+                        {{ __('Residents') }}
+                    </flux:sidebar.item>
+
 
                     @can('vehicles.view')
                         <flux:sidebar.item icon="truck" :href="route('vehicles.index')" :current="request()->routeIs('vehicles.*')" wire:navigate>

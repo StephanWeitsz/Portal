@@ -224,7 +224,7 @@ class ManageVehicleTags extends Component
 
         if (! auth()->user()?->canViewAllCommunityData()) {
             $query->whereHas('household', function ($households): void {
-                $households->whereIn('property_id', auth()->user()?->linkedPropertyIds() ?? []);
+                $households->whereIn('property_id', auth()->user()?->residentPropertyIds() ?? []);
             });
         }
 
@@ -284,7 +284,7 @@ class ManageVehicleTags extends Component
 
         if (! auth()->user()?->canViewAllCommunityData()) {
             $query->whereHas('household', function ($households): void {
-                $households->whereIn('property_id', auth()->user()?->linkedPropertyIds() ?? []);
+                $households->whereIn('property_id', auth()->user()?->residentPropertyIds() ?? []);
             });
         }
 

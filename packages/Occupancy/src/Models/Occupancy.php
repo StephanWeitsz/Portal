@@ -11,12 +11,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Packages\Audit\Concerns\LogsAuditActivity;
 use Packages\Properties\Models\Property;
 
-#[Fillable(['occupant_id', 'resident_id', 'property_id', 'start_date', 'end_date', 'status'])]
+#[Fillable(['household_role', 'household_id', 'tenancy_id', 'occupant_id', 'resident_id', 'property_id', 'start_date', 'end_date', 'status'])]
 class Occupancy extends Model
 {
     protected string $auditLogName = 'occupancy';
 
-    protected array $auditLogAttributes = ['occupant_id', 'resident_id', 'property_id', 'start_date', 'end_date', 'status'];
+    protected array $auditLogAttributes = ['household_role', 'household_id', 'tenancy_id', 'occupant_id', 'resident_id', 'property_id', 'start_date', 'end_date', 'status'];
 
     use HasFactory, LogsAuditActivity, SoftDeletes;
 

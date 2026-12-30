@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'committee.portfolio' => EnsureCommitteePortfolio::class,
         ]);
 
+        $middleware->appendToGroup('web', \App\Http\Middleware\CheckHouseholdAccess::class);
         $middleware->appendToGroup('web', PreventAuthenticatedPageCaching::class);
         $middleware->appendToGroup('web', TrackVisitor::class);
     })

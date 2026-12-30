@@ -49,6 +49,7 @@ class OwnershipDirectory extends Component
 
     public function save(): void
     {
+        abort_unless(auth()->user()->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']), 403);
         $this->authorize($this->editingId ? 'update' : 'create', Ownership::class);
 
         $data = $this->validate([
@@ -96,6 +97,7 @@ class OwnershipDirectory extends Component
 
     public function end(int $ownershipId): void
     {
+        abort_unless(auth()->user()->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']), 403);
         $ownership = $this->ownershipQuery()->findOrFail($ownershipId);
 
         $this->authorize('update', Ownership::class);
@@ -107,6 +109,7 @@ class OwnershipDirectory extends Component
 
     public function delete(int $ownershipId): void
     {
+        abort_unless(auth()->user()->hasAnyRole(['super-admin', 'hoa-admin', 'managing-agent']), 403);
         $ownership = $this->ownershipQuery()->findOrFail($ownershipId);
 
         $this->authorize('delete', Ownership::class);

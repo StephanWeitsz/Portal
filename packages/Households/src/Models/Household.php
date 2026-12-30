@@ -23,6 +23,21 @@ class Household extends Model
 
     use HasFactory, LogsAuditActivity, SoftDeletes;
 
+    public function hasManagedResidents(): bool
+    {
+        return \Packages\Occupancy\Models\Occupancy::where('household_id', $this->id)
+            ->whereNotNull('household_role')->whereNull('end_date')->exists();
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (self $household) {
+            if ($household->hasManagedResidents()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['household' => 'End active household records before deactivating this household.']);
+            }
+        });
+    }
+
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);

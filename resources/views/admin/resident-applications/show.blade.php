@@ -13,7 +13,8 @@
                     <div><dt class="text-zinc-500">{{ __('Phone') }}</dt><dd class="font-medium">{{ $application->phone ?: '-' }}</dd></div>
                     <div><dt class="text-zinc-500">{{ __('ID/passport') }}</dt><dd class="font-medium">{{ $application->id_number ?: '-' }}</dd></div>
                     <div><dt class="text-zinc-500">{{ __('Relationship') }}</dt><dd class="font-medium">{{ $application->relationship }}</dd></div>
-                    <div><dt class="text-zinc-500">{{ __('Occupancy type') }}</dt><dd class="font-medium">{{ str($application->occupancy_type)->headline() }}</dd></div>
+                    <div><dt class="text-zinc-500">{{ __('Occupancy type') }}</dt><dd class="font-medium">{{ \App\Models\ResidentApplication::registrationOccupancyTypes()[$application->occupancy_type] ?? 'Needs classification' }}
+                        {{ \App\Models\ResidentApplication::RESIDENCE[$application->owner_residence] ?? '' }}</dd></div>
                 </dl>
                 @if($application->application_notes)
                     <div class="mt-4 text-sm">
@@ -40,6 +41,27 @@
             @if($application->status === 'pending')
                 <form method="POST" action="{{ route('admin.resident-applications.approve', $application) }}" class="space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
                     @csrf
+                    @foreach($errors->all() as $error)<p class="text-red-600">{{ $error }}</p>@endforeach
+                    <label class="block">Verified registration type
+                        <select required name="occupancy_type" class="w-full rounded-md dark:bg-zinc-900">
+                            <option value="">Select type</option>
+                            @foreach(\App\Models\ResidentApplication::registrationOccupancyTypes() as $key => $label)
+                                <option value="{{ $key }}" @selected(old('occupancy_type', $application->occupancy_type) === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="block">Owner lives at property
+                        <select name="owner_residence" class="w-full rounded-md dark:bg-zinc-900">
+                            <option value="">Select if owner</option>
+                            @foreach(\App\Models\ResidentApplication::RESIDENCE as $key => $label)
+                                <option value="{{ $key }}" @selected(old('owner_residence', $application->owner_residence) === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="block">Verified ownership share (%)
+                        <input type="number" min="0.01" max="100" step="0.01" name="ownership_percentage" value="{{ old('ownership_percentage') }}" class="w-full rounded-md">
+                        <small>Leave blank for a tenant or a sole owner (100%).</small>
+                    </label>
                     <label class="block text-sm font-medium">{{ __('Verification notes') }}
                         <textarea name="review_notes" rows="4" class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">{{ old('review_notes') }}</textarea>
                     </label>

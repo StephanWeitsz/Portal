@@ -2,7 +2,9 @@
     <div class="flex flex-col gap-6">
         <x-auth-header :title="__('Resident registration')" :description="__('Choose your property and submit your details for verification')" />
 
-        <!-- Session Status -->
+        <p class="rounded-lg bg-blue-50 p-4 text-sm text-blue-950 dark:bg-blue-950 dark:text-blue-100">
+            Property owners and primary tenants can register here. If you live with an owner or primary tenant, ask them to invite you through Residents. Contact the managing agent if you need help.
+        </p>
         <x-auth-session-status class="text-center" :status="session('status')" />
 
         <form method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data" class="flex flex-col gap-6">
@@ -57,15 +59,8 @@
             />
 
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                {{ __('Resident relationship') }}
-                <input name="relationship" value="{{ old('relationship', 'Primary resident') }}" required maxlength="120" class="mt-1 w-full" aria-describedby="relationship_hint">
-                <span id="relationship_hint" class="mt-1 block text-xs">{{ __('If you are not the primary resident, enter your relationship to them.') }}</span>
-                @error('relationship') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
-            </label>
-
-            <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                {{ __('Occupancy type') }}
-                <select name="occupancy_type" required class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">
+                {{ __('Registration type') }}
+                <select id="registration-type" name="occupancy_type" required class="mt-1 w-full rounded-md border-zinc-300 dark:bg-zinc-950">
                     <option value="">{{ __('Select occupancy type') }}</option>
                     @foreach(\App\Models\ResidentApplication::registrationOccupancyTypes() as $value => $label)
                         <option value="{{ $value }}" @selected(old('occupancy_type') === $value)>{{ $label }}</option>
@@ -75,9 +70,37 @@
             </label>
 
             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                {{ __('Proof of ownership or tenancy') }}
+                <span id="owner-question">Do you currently live at this property?
+                    <select name="owner_residence" class="mt-1 mb-4 w-full rounded-md dark:bg-zinc-950">
+                        <option value="">Select residency</option>
+                        @foreach(\App\Models\ResidentApplication::RESIDENCE as $key => $label)
+                            <option value="{{ $key }}" @selected(old('owner_residence') === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('owner_residence') <span class="text-red-600">{{ $message }}</span> @enderror
+                </span>
+            </label>
+            <script>
+                (() => {
+                    const type = document.getElementById('registration-type');
+                    const question = document.getElementById('owner-question');
+                    const update = () => {
+                        question.hidden = type.value !== 'owner';
+                        question.querySelector('select').required = !question.hidden;
+                        question.querySelector('select').disabled = question.hidden;
+                        document.getElementById('proof-label').textContent = ({
+                            owner: 'Rates account or proof of ownership',
+                            tenant: 'Lease agreement or proof of tenancy'
+                        })[type.value] || 'Proof of ownership or tenancy';
+                    };
+                    type.addEventListener('change', update);
+                    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', update) : setTimeout(update);
+                })();
+            </script>
+            <label class="block text-sm font-medium">
+                <span id="proof-label">Proof of ownership or tenancy</span>
                 <input name="proof_document" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp" class="mt-1 block w-full text-sm">
-                <span class="mt-1 block text-xs">{{ __('For example, a rates account, proof of takeover or a lease agreement. Choose a PDF, JPG, PNG or WebP file up to 5 MB.') }}</span>
+                <span class="mt-1 block text-xs">{{ __('Choose a PDF, JPG, PNG or WebP file up to 5 MB.') }}</span>
                 @error('proof_document') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
             </label>
 

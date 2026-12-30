@@ -19,6 +19,7 @@ use Packages\Properties\Models\Property;
     'id_number',
     'relationship',
     'occupancy_type',
+    'owner_residence',
     'application_notes',
     'proof_disk',
     'proof_path',
@@ -32,9 +33,16 @@ class ResidentApplication extends Model
 {
     use HasFactory;
 
+    public const RESIDENCE = [
+        'resident' => 'Yes, I live here',
+        'rented' => 'No, the property is rented out',
+        'vacant' => 'No, the property is vacant',
+        'other' => 'No, other',
+    ];
+
     public static function registrationOccupancyTypes(): array
     {
-        return ['owner' => __('Owner'), 'tenant' => __('Tenant')];
+        return ['owner' => __('Property Owner'), 'tenant' => __('Primary Tenant')];
     }
 
     public static function verificationStatuses(): array

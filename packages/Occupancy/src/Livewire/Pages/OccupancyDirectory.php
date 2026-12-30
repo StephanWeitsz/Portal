@@ -109,6 +109,7 @@ class OccupancyDirectory extends Component
         ]);
 
         $this->authorizeLinkedProperty((int) $data['property_id']);
+        abort_if(Occupancy::where('property_id', $data['property_id'])->whereNotNull('household_role')->whereNull('end_date')->exists(), 403);
         $this->authorizeLinkedUser($data['resident_id'] ?? null);
 
         $occupancyData = new OccupancyData(
@@ -127,6 +128,7 @@ class OccupancyDirectory extends Component
 
         $occupancy = $this->editingId ? $this->occupancyQuery()->findOrFail($this->editingId) : null;
 
+        abort_if($occupancy?->household_role, 403);
         $result = $occupancy
             ? app(OccupancyServiceContract::class)->update($occupancy, $occupancyData)
             : app(OccupancyServiceContract::class)->create($occupancyData);
@@ -140,6 +142,7 @@ class OccupancyDirectory extends Component
         $occupancy = $this->occupancyQuery()->with('occupant')->findOrFail($occupancyId);
 
         $this->authorize('update', Occupancy::class);
+        abort_if($occupancy->household_role, 403);
 
         $this->editingId = $occupancy->id;
         $this->resident_id = $occupancy->occupant?->user_id ?? $occupancy->resident_id;
@@ -163,6 +166,7 @@ class OccupancyDirectory extends Component
         $occupancy = $this->occupancyQuery()->findOrFail($occupancyId);
 
         $this->authorize('update', Occupancy::class);
+        abort_if($occupancy->household_role, 403);
 
         app(OccupancyServiceContract::class)->end($occupancy);
 
@@ -174,6 +178,7 @@ class OccupancyDirectory extends Component
         $occupancy = $this->occupancyQuery()->findOrFail($occupancyId);
 
         $this->authorize('delete', Occupancy::class);
+        abort_if($occupancy->household_role, 403);
 
         $result = app(OccupancyServiceContract::class)->delete($occupancy);
 

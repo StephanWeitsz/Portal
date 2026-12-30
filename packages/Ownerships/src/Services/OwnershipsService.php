@@ -118,6 +118,11 @@ class OwnershipsService extends BaseService implements OwnershipsServiceContract
 
     private function syncOwnerHouseholdByIds(int $ownerId, int $propertyId): void
     {
+        // Ownership alone never confers membership in a verified household.
+        if (\Packages\Occupancy\Models\Occupancy::where('property_id', $propertyId)->whereNotNull('household_role')->exists()
+            || \App\Models\ResidentApplication::where('property_id', $propertyId)->where('status', 'approved')->whereNotNull('owner_residence')->exists()) {
+            return;
+        }
         $household = $this->householdForProperty($propertyId);
 
         $hasCurrentOwnership = Ownership::query()

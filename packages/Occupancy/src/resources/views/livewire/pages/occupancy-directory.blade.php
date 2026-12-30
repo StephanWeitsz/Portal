@@ -166,6 +166,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                @error('role')<tr><td colspan="6" role="alert" class="text-red-600">{{ $message }}</td></tr>@enderror
                 @forelse ($occupancies as $occupancy)
                     <tr @class(['bg-blue-50/60 dark:bg-blue-950/20' => $linkedPropertyIds->contains($occupancy->property_id)])>
                         <td class="px-4 py-3 font-medium">
@@ -182,10 +183,32 @@
                                 <div class="text-xs text-neutral-500">{{ __('No portal account') }}</div>
                             @endif
                         </td>
-                        <td class="px-4 py-3">{{ str($occupancy->status)->headline() }}</td>
+                        <td class="px-4 py-3">{{ str($occupancy->household_role ?? $occupancy->status)->headline() }}</td>
                         <td class="px-4 py-3">{{ $occupancy->start_date?->toFormattedDateString() }}</td>
                         <td class="px-4 py-3">{{ $occupancy->end_date?->toFormattedDateString() ?? __('Current') }}</td>
                         <td class="px-4 py-3 text-right">
+                            @if($occupancy->household_role)
+                                @if(!$occupancy->end_date && $occupancy->household_role === 'primary_tenant')
+                                    <a href="{{ route('household.index') }}" class="text-blue-600">Tenancy records</a>
+                                @endif
+                            @else
+                            @if(!$occupancy->end_date && auth()->user()->hasAnyRole(['managing-agent', 'hoa-admin', 'super-admin']))
+                                <details class="mb-2 text-left">
+                                    <summary class="cursor-pointer text-amber-700">Needs review</summary>
+                                    <form method="POST" action="{{ route('admin.occupancy.classify', $occupancy->id) }}" class="space-y-2">
+                                        @csrf
+                                        <select required name="role" class="rounded-md dark:bg-zinc-900">
+                                            <option value="">Select verified role</option>
+                                            <option value="resident_owner">Resident owner</option>
+                                            <option value="primary_tenant">Primary tenant</option>
+                                            <option value="owner_member">Owner household member</option>
+                                            <option value="tenant_member">Tenant household member</option>
+                                        </select>
+                                        <label class="block"><input type="checkbox" name="verified" required> I verified this household role</label>
+                                        <button class="text-blue-600">Confirm role</button>
+                                    </form>
+                                </details>
+                            @endif
                             @can('occupancy.update')
                                 <button type="button" wire:click="edit({{ $occupancy->id }})" class="text-sm text-blue-600">{{ __('Edit') }}</button>
                                 @if ($occupancy->end_date === null)
@@ -195,6 +218,7 @@
                             @can('occupancy.delete')
                                 <button type="button" wire:click="delete({{ $occupancy->id }})" wire:confirm="{{ __('Deactivate this resident record?') }}" class="ml-3 text-sm text-red-600">{{ __('Deactivate') }}</button>
                             @endcan
+                            @endif
                         </td>
                     </tr>
                 @empty
