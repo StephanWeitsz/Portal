@@ -8,6 +8,17 @@
 - Run the Laravel scheduler every minute. For the existing committee systemd setup, install `scripts/committee-hosting/vrp-portal-scheduler.service` alongside the existing user units, reload the user daemon and enable the scheduler unit. Only one scheduler is needed. Check `php artisan schedule:list` for `end-tenancies`.
 - An authenticated request or an invitation visit also checks for due closures. Effective dates use South African calendar days. A future closure takes effect at the first processing run on that date. Notices go out when the date is recorded.
 
+## Testing a single invitation without SMTP
+
+Use a dedicated test household and a new test email address you control. With `MAIL_MAILER=log`, set both of these runtime values on the web service and refresh the deployed configuration.
+
+- `HOUSEHOLD_PREVIEW_SENDER` is the exact portal email of the verified household manager performing the test.
+- `HOUSEHOLD_PREVIEW_RECIPIENT` is the exact email of the additional test resident. The sender can activate an account for this address, so never use a real resident's address.
+
+In Residents, invite the test resident or select **Resend invitation**. Copy the link displayed once after the redirect into a signed-out private window. The link expires after 72 hours and a resend invalidates the old link. This preview skips the mail transport for that pair. Other log-mode invitations still write confidential links to the configured Laravel log at debug level.
+
+Cancel unused invitations, remove both preview settings after testing and refresh the configuration. Removing the settings alone does not invalidate previously issued invitations. Preview is disabled for SMTP.
+
 ## Existing records
 
 1. In Admin → Residents, review each active record marked **Needs review**. Check the property, resident, primary contact, household and linked account. Correct exceptions before confirming a role. Ownership must be recorded in Ownerships before confirming a resident owner.

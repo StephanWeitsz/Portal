@@ -105,7 +105,15 @@ class HouseholdAccess
         HouseholdInvitation::pending()->where('occupancy_id', $record->id)->update(['cancelled_at' => now()]);
     }
 
-    public static function invite(Occupancy $record, User $actor): void
+    public static function previewAllowed(User $actor, string $email): bool
+    {
+        return config('mail.mailers.'.config('mail.default').'.transport') === 'log'
+            && filled($actor->email) && filled($email)
+            && $actor->email === config('household.preview_sender')
+            && $email === config('household.preview_recipient');
+    }
+
+    public static function invite(Occupancy $record, User $actor): ?array
     {
         $email = $record->occupant->email;
         if (! $email || $record->resident_id) {
@@ -116,9 +124,15 @@ class HouseholdAccess
         HouseholdInvitation::create(['occupancy_id' => $record->id, 'email' => $email,
             'invited_by' => $actor->id, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addHours(72)]);
         $url = route('household.accept', $token);
+        if (self::previewAllowed($actor, $email)) {
+            // Keep the test link out of shared runtime logs.
+            return ['actor' => $actor->id, 'email' => $email, 'token' => $token];
+        }
         $address = $record->property->property_number.' '.$record->property->street;
         DB::afterCommit(fn () => Mail::raw("{$actor->name} invited you to the Riebeeck Village portal for {$address}.\n\nAccept within 72 hours using this one-time link:\n{$url}\n\nIf you did not expect this invitation, please contact the managing agent.",
             fn ($mail) => $mail->to($email)->subject('Your household invitation')));
+
+        return null;
     }
 
     public static function close(Occupancy $record, ?string $date = null): void

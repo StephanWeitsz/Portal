@@ -1,6 +1,14 @@
 <x-layouts::app :title="__('Residents')">
     <main class="mx-auto max-w-5xl space-y-6">
         <h1 class="text-2xl font-semibold">Residents</h1>
+        @if($previewUrl)
+            <section class="space-y-2 rounded-lg border border-amber-400 p-4" role="status">
+                <h2 class="font-semibold">Test invitation for {{ config('household.preview_recipient') }}</h2>
+                <p>No email was sent. Copy this private link into a private browser window where you are signed out of the portal.</p>
+                <input aria-label="Test invitation link" class="w-full rounded-md dark:bg-zinc-900" type="text" readonly value="{{ $previewUrl }}" onclick="this.select()">
+                <p class="text-sm">This link is shown once and expires in 72 hours. Resending replaces the previous link.</p>
+            </section>
+        @endif
         @if(session('status'))<p role="status" class="rounded-lg bg-blue-50 p-3 text-blue-950">{{ session('status') }}</p>@endif
         @foreach($errors->all() as $error)<p role="alert" class="text-red-600">{{ $error }}</p>@endforeach
         @foreach($managers as $head)

@@ -7,6 +7,7 @@ use App\Models\HouseholdInvitation;
 use App\Models\User;
 use App\Services\HouseholdAccess as Access;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -29,13 +30,23 @@ class HouseholdController extends Controller
         $counts = Occupancy::whereIn('tenancy_id', $tenancies->pluck('id'))->whereNull('end_date')
             ->selectRaw('tenancy_id, count(*) as total')->groupBy('tenancy_id')->pluck('total', 'tenancy_id');
 
-        return view('household.index', compact('managers', 'members', 'pending', 'tenancies', 'endings', 'counts'));
+        $previewUrl = null;
+        if ($encrypted = $request->session()->pull('householdPreview')) {
+            $preview = Crypt::decrypt($encrypted);
+            if ($preview['actor'] === $request->user()->id && Access::previewAllowed($request->user(), $preview['email'])
+                && HouseholdInvitation::pending()->whereIn('occupancy_id', $pending)
+                    ->where('invited_by', $preview['actor'])->where('token_hash', hash('sha256', $preview['token']))->exists()) {
+                $previewUrl = route('household.accept', $preview['token']);
+            }
+        }
+
+        return view('household.index', compact('managers', 'members', 'pending', 'tenancies', 'endings', 'counts', 'previewUrl'));
     }
 
     public function change(Request $request, int $manager, ?int $member = null)
     {
         $action = $request->validate(['action' => 'required|in:save,remove,invite,cancel'])['action'];
-        DB::transaction(function () use ($request, $manager, $member, $action) {
+        $preview = DB::transaction(function () use ($request, $manager, $member, $action) {
             $head = Access::managers($request->user())->lockForUpdate()->findOrFail($manager);
             $record = $member ? Access::members($head)->lockForUpdate()->findOrFail($member) : null;
             abort_unless($record || $action === 'save', 404);
@@ -79,9 +90,22 @@ class HouseholdController extends Controller
                 }
             }
             if ($action === 'invite' || $request->boolean('invite')) {
-                Access::invite($record, $request->user());
+                return Access::invite($record, $request->user());
             }
         });
+
+        if ($preview) {
+            return redirect()->route('household.index')->with('householdPreview', Crypt::encrypt($preview));
+        }
+        if ($action === 'invite' || ($action === 'save' && $request->boolean('invite'))) {
+            $message = match (config('mail.mailers.'.config('mail.default').'.transport')) {
+                'log' => 'Invitation created. Email is in log-only mode. No email was sent to the resident.',
+                'array' => 'Invitation created in test mode. No email was sent.',
+                default => 'Invitation submitted to the mail service. Delivery is not confirmed.',
+            };
+
+            return back()->with('status', $message);
+        }
 
         return back()->with('status', 'Household updated.');
     }
