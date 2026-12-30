@@ -3,7 +3,8 @@
         <x-auth-header :title="__('Resident registration')" :description="__('Choose your property and submit your details for verification')" />
 
         <p class="rounded-lg bg-blue-50 p-4 text-sm text-blue-950 dark:bg-blue-950 dark:text-blue-100">
-            Property owners and primary tenants can register here. If you live with an owner or primary tenant, ask them to invite you through Residents. Contact the managing agent if you need help.
+            Property owners and primary tenants can register here. If you live with an owner or primary tenant, ask them to invite you through Residents.
+            <a href="{{ route('contact') }}#contact-form" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2">Contact the managing agent<span class="sr-only"> (opens in a new tab)</span></a> if you need help.
         </p>
         <x-auth-session-status class="text-center" :status="session('status')" />
 

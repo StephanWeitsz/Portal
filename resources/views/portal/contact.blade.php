@@ -94,7 +94,7 @@
                         <!-- Contact Form -->
                         <div class="bg-white border rounded-3xl p-5 sm:p-10 shadow-sm">
 
-                            <form method="POST" action="{{ route('contact.send') }}" class="space-y-6">
+                            <form id="contact-form" method="POST" action="{{ route('contact.send') }}" class="scroll-mt-32 space-y-6">
                                 @csrf
 
                                 <!-- Name -->

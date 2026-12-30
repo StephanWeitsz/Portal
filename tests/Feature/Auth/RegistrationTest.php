@@ -23,7 +23,11 @@ test('registration screen can be rendered', function () {
         ->assertSeeInOrder(['Select occupancy type', 'value="owner"', 'value="tenant"'], false)
         ->assertDontSee('>Resident</option>', false)
         ->assertSee('Do you currently live at this property?')
+        ->assertSee('href="'.route('contact').'#contact-form"', false)
         ->assertDontSee('name="relationship"', false);
+
+    $this->get(route('contact'))->assertOk()
+        ->assertSee('<form id="contact-form"', false);
 });
 
 
