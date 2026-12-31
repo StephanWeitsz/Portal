@@ -5,7 +5,11 @@ use App\Models\ResidentApplication;
 use App\Models\User;
 use App\Services\HouseholdAccess;
 use Illuminate\Mail\MailManager;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Telescope\Telescope;
+use Laravel\Telescope\TelescopeServiceProvider;
+use Laravel\Telescope\Watchers\MailWatcher;
 use Packages\Occupancy\Models\Occupancy;
 use Packages\Ownerships\Models\Ownership;
 use Packages\Properties\Models\Property;
@@ -38,35 +42,62 @@ beforeEach(function () {
     $this->end = ['effective_on' => today()->toDateString(), 'reason' => 'Moved out', 'confirm' => 'on', 'affected' => 1];
 });
 
-it('shows the designated owner a single test link that creates the invited account', function () {
-    $other = Property::create(['property_number' => 'C22', 'street' => 'Example Lane', 'status' => 'active']);
-    $owner = verifyHouseholdUser($other, 'owner', 'resident');
+it('captures a usable invitation in Telescope only for the designated super admin', function () {
+    $property = Property::create(['property_number' => 'C22', 'street' => 'Example Lane', 'status' => 'active']);
+    $owner = verifyHouseholdUser($property, 'owner', 'resident');
     $head = $owner->occupancies()->firstOrFail();
-    config(['mail.default' => 'log', 'household.preview_sender' => $owner->email,
-        'household.preview_recipient' => $this->details['email']]);
-    $this->actingAs($owner)->post(route('household.change', $head), $this->details)
-        ->assertRedirect(route('household.index'))->assertSessionHas('householdPreview');
-    $page = $this->get(route('household.index'))->assertOk()->assertSee('Test invitation for');
-    expect(preg_match('~/household/invite/([a-zA-Z0-9]{64})~', $page->getContent(), $matches))->toBe(1);
-    $this->get(route('household.index'))->assertDontSee($matches[1]);
-    auth()->logout();
-    $url = route('household.accept', $matches[1]);
-    $this->get($url)->assertOk();
-    $this->post($url, ['password' => 'My-password1!', 'password_confirmation' => 'My-password1!'])
-        ->assertSessionHasNoErrors()->assertRedirect(route('login'));
-    expect(User::whereEmail($this->details['email'])->firstOrFail()->linkedPropertyIds()->all())->toBe([$other->id]);
-    $this->get($url)->assertNotFound();
+    $admin = User::factory()->create(['access_status' => 'approved']);
+    $admin->assignRole(Role::findOrCreate('super-admin'));
+    $other = User::factory()->create(['access_status' => 'approved']);
+    $other->assignRole('super-admin');
+
+    config(['mail.default' => 'array', 'telescope.admin_email' => $admin->email]);
+    Mail::swap(new MailManager(app()));
+    if (! config('telescope.enabled')) {
+        $this->get('/telescope/mail')->assertNotFound();
+        config(['telescope.enabled' => true]);
+        app()->register(TelescopeServiceProvider::class, true);
+    }
+    expect(config('telescope.watchers'))->toBe([MailWatcher::class => true]);
+    try {
+        $this->actingAs($owner)->post(route('household.change', $head), $this->details)
+            ->assertSessionHas('status', fn ($message) => str_contains($message, 'test mode'));
+        $member = HouseholdInvitation::pending()->firstOrFail()->occupancy_id;
+        $this->post(route('household.change', [$head, $member]), ['action' => 'invite'])->assertSessionHasNoErrors();
+        $entries = DB::table('telescope_entries')->orderByDesc('sequence')->get();
+        expect($entries)->toHaveCount(2)->and($entries->first()->type)->toBe('mail');
+        $preview = '/telescope/telescope-api/mail/'.$entries->first()->uuid.'/preview';
+        $this->get($preview)->assertForbidden();
+        $this->actingAs($other)->get('/telescope/mail')->assertForbidden();
+        $this->actingAs($this->agent)->postJson('/telescope/telescope-api/mail')->assertForbidden();
+        $this->actingAs($admin)->get('/telescope/mail')->assertOk();
+        $this->postJson('/telescope/telescope-api/mail')->assertOk()->assertJsonPath('status', 'enabled')
+            ->assertJsonPath('entries.0.content.subject', 'Your household invitation');
+        $body = $this->get($preview)->assertOk()->getContent();
+        expect(preg_match('~/household/invite/([a-zA-Z0-9]{64})~', $body, $matches))->toBe(1);
+        $this->actingAs($owner)->get(route('household.index'))->assertDontSee($matches[1]);
+        auth()->logout();
+        $this->get($preview)->assertRedirect(route('login'));
+        $this->post(route('household.accept', $matches[1]), [
+            'password' => 'My-password1!', 'password_confirmation' => 'My-password1!',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+        expect(User::whereEmail($this->details['email'])->firstOrFail()->linkedPropertyIds()->all())->toBe([$property->id]);
+        $this->travel(25)->hours();
+        $this->artisan('telescope:prune --hours=24')->assertSuccessful();
+        $this->assertDatabaseCount('telescope_entries', 0);
+    } finally {
+        Telescope::stopRecording();
+    }
 });
 
 it('writes a normal invitation to the configured mail log without exposing its link to the sender', function () {
     $path = tempnam(sys_get_temp_dir(), 'portal-test-');
     try {
         config(['mail.default' => 'log', 'mail.mailers.log.channel' => 'invite_test',
-            'logging.channels.invite_test' => ['driver' => 'single', 'path' => $path, 'level' => 'debug'],
-            'household.preview_sender' => $this->tenant->email, 'household.preview_recipient' => 'other@example.test']);
+            'logging.channels.invite_test' => ['driver' => 'single', 'path' => $path, 'level' => 'debug']]);
         Mail::swap(new MailManager(app()));
         $this->actingAs($this->tenant)->post(route('household.change', $this->head), $this->details)
-            ->assertSessionMissing('householdPreview')->assertSessionHas('status', fn ($message) => str_contains($message, 'log-only'));
+            ->assertSessionHas('status', fn ($message) => str_contains($message, 'log-only'));
         $log = file_get_contents($path);
         expect(str_contains($log, 'Your household invitation'))->toBeTrue();
         expect(preg_match('~/household/invite/([a-zA-Z0-9]{64})~', $log, $matches))->toBe(1);
@@ -75,14 +106,6 @@ it('writes a normal invitation to the configured mail log without exposing its l
     } finally {
         unlink($path);
     }
-});
-
-it('disables previews for other senders and delivery mailers', function () {
-    config(['mail.default' => 'log', 'household.preview_sender' => $this->owner->email,
-        'household.preview_recipient' => $this->details['email']]);
-    expect(HouseholdAccess::previewAllowed($this->tenant, $this->details['email']))->toBeFalse();
-    config(['mail.default' => 'smtp']);
-    expect(HouseholdAccess::previewAllowed($this->owner, $this->details['email']))->toBeFalse();
 });
 
 it('separates owners from tenant managers and accepts an invitation only once', function () {
